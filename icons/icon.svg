@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f4c6e"/><stop offset="1" stop-color="#0a2a40"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fe0d6"/><stop offset="1" stop-color="#18a7b5"/>
+    </linearGradient>
+    <clipPath id="dc"><path d="M256 92c0 0 118 128 118 214a118 118 0 0 1-236 0c0-86 118-214 118-214z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M256 92c0 0 118 128 118 214a118 118 0 0 1-236 0c0-86 118-214 118-214z" fill="url(#drop)"/>
+  <g clip-path="url(#dc)">
+    <path d="M120 318c34 0 34-22 68-22s34 22 68 22 34-22 68-22 34 22 68 22v130H120z" fill="#0f6f86" opacity=".55"/>
+    <path d="M120 360c34 0 34-22 68-22s34 22 68 22 34-22 68-22 34 22 68 22v90H120z" fill="#0b3a55" opacity=".6"/>
+  </g>
+  <path d="M206 230c6-24 22-48 36-64" stroke="#e9fbf9" stroke-width="16" stroke-linecap="round" fill="none" opacity=".85"/>
+  <path d="M96 438c40 0 40-18 80-18s40 18 80 18 40-18 80-18 40 18 80 18" stroke="#e8d7b5" stroke-width="14" stroke-linecap="round" fill="none"/>
+</svg>
