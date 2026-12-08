@@ -94,8 +94,8 @@ export const CSV_EXPORTS = {
     label: 'Mediciones',
     async build() {
       const rows = (await getAll('measurements')).sort((a, b) => a.ts.localeCompare(b.ts));
-      return toCSV(['Fecha', 'Hora', 'pH', 'Cloro libre (ppm)', 'Cloro combinado (ppm)', 'Alcalinidad (ppm)', 'Dureza cálcica (ppm)', 'Ácido cianúrico (ppm)', 'Temperatura (°C)', 'Presión del filtro', 'Nivel', 'Transparencia', 'Algas', 'Sedimentos', 'Olor', 'Observaciones'],
-        rows.map(m => [fmtDate(keyOfISO(m.ts)), hmOfISO(m.ts), num(m.ph), num(m.cl), num(m.cc), num(m.alk), num(m.ch), num(m.cya), num(m.temp), num(m.pressure), m.level, m.clarity, m.algae, m.sediment, m.odor, m.notes]));
+      return toCSV(['Fecha', 'Hora', 'pH', 'Cloro libre (ppm)', 'Cloro combinado (ppm)', 'Alcalinidad (ppm)', 'Dureza cálcica (ppm)', 'Ácido cianúrico (ppm)', 'Temperatura (°C)', 'TDS (ppm)', 'EC (µS/cm)', 'Presión del filtro', 'Nivel', 'Transparencia', 'Algas', 'Sedimentos', 'Olor', 'Observaciones'],
+        rows.map(m => [fmtDate(keyOfISO(m.ts)), hmOfISO(m.ts), num(m.ph), num(m.cl), num(m.cc), num(m.alk), num(m.ch), num(m.cya), num(m.temp), num(m.tds), num(m.ec), num(m.pressure), m.level, m.clarity, m.algae, m.sediment, m.odor, m.notes]));
     }
   },
   tareas: {

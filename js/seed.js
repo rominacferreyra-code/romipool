@@ -1,3 +1,4 @@
+import { defaultQuick } from './quick.js';
 // Datos iniciales. No contiene mediciones ni datos personales: solo configuraciones predeterminadas editables.
 
 export function defaultSettings() {
@@ -39,6 +40,7 @@ export function defaultSettings() {
     },
     // Límites a partir de los cuales la app indica "No apto para el baño según los parámetros registrados".
     safety: { phMin: 7.0, phMax: 7.8, clMinNoCya: 1, clMinCya: 2, clMax: 10, cyaMax: 90 },
+    quick: defaultQuick(),
     recencyHours: 36,
     intensive: false,
     theme: 'auto',
@@ -278,6 +280,7 @@ export const PRODUCT_TYPES = {
   estabilizante: 'Estabilizante',
   clarificador: 'Clarificador',
   alguicida: 'Alguicida',
+  reactivo: 'Cintas o reactivos de medición',
   otro: 'Otro'
 };
 

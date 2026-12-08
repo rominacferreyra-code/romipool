@@ -1,6 +1,6 @@
 // Service worker de RomiPool: guarda la aplicación para funcionar sin conexión.
 // Solo maneja archivos de la app. Los datos (IndexedDB) nunca se tocan al actualizar.
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = 'romipool-' + VERSION;
 const ASSETS = [
   './',
@@ -30,10 +30,13 @@ const ASSETS = [
   './js/util.js',
   './js/version.js',
   './js/water.js',
+  './js/quick.js',
   './js/views/agua.js',
   './js/views/bienvenida.js',
   './js/views/calendario.js',
+  './js/views/cargar.js',
   './js/views/config.js',
+  './js/views/control.js',
   './js/views/conservacion.js',
   './js/views/copias.js',
   './js/views/diagnostico.js',
@@ -43,7 +46,9 @@ const ASSETS = [
   './js/views/historial.js',
   './js/views/hoy.js',
   './js/views/info.js',
+  './js/views/inicial.js',
   './js/views/mas.js',
+  './js/views/misproductos.js',
   './js/views/productos.js',
   './js/views/puesta.js',
   './js/views/recordatorios.js',

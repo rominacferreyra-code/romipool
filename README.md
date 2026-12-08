@@ -19,6 +19,21 @@ Aplicación web progresiva (PWA) gratuita para organizar el mantenimiento de una
 
 La primera vez aparece una pantalla de bienvenida para cargar el nombre de la pileta, las medidas, la capacidad, el material, el equipamiento y la fecha de llenado. Todo se puede cambiar después en **Más > Configuración**.
 
+## Control de hoy (lo principal)
+
+En **Hoy**, el botón **Hacer el control de hoy** guía paso a paso:
+
+1. **pH:** escribís el valor que marca el medidor.
+2. **Cloro libre:** escribís el valor. Opcional: temperatura (°C o °F), TDS y EC, y descontar una cinta reactiva del stock.
+3. **Foto del agua:** RomiPool analiza el tono en el propio teléfono, sin inteligencia artificial ni internet, y dice si se ve azul, con leve tono verdoso o verde. Además pregunta si se ve el fondo, si las paredes están resbaladizas y si hay puntos verdes.
+4. **Mantenimiento semanal:** el día elegido pregunta cada tarea semanal (lo hice, más tarde, no hace falta).
+5. **Gel clarificador:** cuando se cumplen los días cargados, pregunta cómo está y propone reponerlo o esperar.
+6. **Qué poner hoy:** cantidades exactas en orden (pH, alguicida, cloro) calculadas con la dosis de cada etiqueta cargada en **Más > Mis productos**. Si falta un dato de la etiqueta, no inventa la cantidad: lo pide.
+
+Con **Ya lo puse** se registran los productos, se descuentan del stock y se marcan las tareas de medición.
+
+**Medición inicial** (en Hoy o en Más) permite cargar la primera medición y los productos que ya se pusieron, con día y hora.
+
 ## Qué incluye
 
 | Pestaña | Contenido |

@@ -8,7 +8,7 @@ const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.goto(BASE); await p.waitForSelector('#wf');
 await p.fill('[name=name]', 'Prueba'); await p.selectOption('[name=type]', 'Fibra de vidrio'); await p.fill('[name=capacityL]', '30000');
-await p.click('button[type=submit]'); await p.waitForSelector('#today-tasks');
+await p.click('button[type=submit]'); await p.waitForSelector('.control-card');
 // Producto en inventario
 await p.goto(BASE + '#/productos/inventario'); await p.click('[data-new]');
 await p.fill('#pf [name=name]', 'Cloro líquido de prueba'); await p.selectOption('#pf [name=type]', 'cloro_liquido');
@@ -60,7 +60,7 @@ p.once('dialog', d => d.accept());
 await p.click('[data-wipe]'); await p.click('dialog [data-ok]'); await p.waitForTimeout(200); await p.click('dialog [data-ok]');
 await p.waitForSelector('#wf', { timeout: 10000 });
 ok(true, 'Borrado total vuelve a la bienvenida');
-await p.fill('[name=name]', 'Otra'); await p.selectOption('[name=type]', 'Otro'); await p.click('button[type=submit]'); await p.waitForSelector('#today-tasks');
+await p.fill('[name=name]', 'Otra'); await p.selectOption('[name=type]', 'Otro'); await p.click('button[type=submit]'); await p.waitForSelector('.control-card');
 await p.goto(BASE + '#/mas/copias'); await p.waitForTimeout(300);
 await p.setInputFiles('[data-import]', { name: 'malo.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"x"}') });
 await p.waitForTimeout(300);
@@ -80,7 +80,7 @@ await p.evaluate(() => navigator.serviceWorker.ready);
 await p.reload(); await p.waitForTimeout(800);
 ok(await p.evaluate(() => !!navigator.serviceWorker.controller), 'Service worker controla la página');
 await ctx.setOffline(true);
-await p.reload(); await p.waitForSelector('#today-tasks', { timeout: 10000 });
+await p.reload(); await p.waitForSelector('.control-card');
 for (const r of ['#/agua', '#/calendario', '#/productos/calculadora', '#/mas/diagnostico', '#/mas/estadisticas', '#/mas/copias', '#/mas/recordatorios']) { await p.goto(BASE + r); await p.waitForTimeout(300); }
 ok((await p.textContent('main h1')) === 'Recordatorios en el iPhone', 'Navegación completa sin conexión');
 await p.goto(BASE + '#/agua'); await p.waitForTimeout(300);
@@ -88,16 +88,16 @@ ok((await p.locator('.mitem').count()) === 1, 'Datos disponibles sin conexión')
 await ctx.setOffline(false);
 // Actualización
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-fs.writeFileSync(new URL('../sw.js', import.meta.url), sw.replace("const VERSION = '1.0.0'", "const VERSION = '1.0.0-prueba'"));
+fs.writeFileSync(new URL('../sw.js', import.meta.url), sw.replace("const VERSION = '1.1.0'", "const VERSION = '1.1.0-prueba'"));
 try {
   await p.goto(BASE + '#/hoy'); await p.reload();
   await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
   await p.waitForSelector('#update:not([hidden])', { timeout: 15000 });
   ok(true, 'Aviso de versión nueva');
   await Promise.all([p.waitForEvent('load', { timeout: 15000 }), p.click('#update button')]);
-  await p.waitForSelector('#today-tasks');
+  await p.waitForSelector('.control-card');
   const cacheKeys = await p.evaluate(() => caches.keys());
-  ok(cacheKeys.length === 1 && cacheKeys[0] === 'romipool-1.0.0-prueba', 'Caché vieja eliminada: ' + cacheKeys);
+  ok(cacheKeys.length === 1 && cacheKeys[0] === 'romipool-1.1.0-prueba', 'Caché vieja eliminada: ' + cacheKeys);
   await p.goto(BASE + '#/agua'); await p.waitForTimeout(300);
   ok((await p.locator('.mitem').count()) === 1, 'La actualización conservó los datos');
 } finally { fs.writeFileSync(new URL('../sw.js', import.meta.url), sw); }

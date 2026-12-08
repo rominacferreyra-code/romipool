@@ -6,6 +6,8 @@ import { icon } from '../icons.js';
 import { stateBadge } from '../ui.js';
 import { openMeasurementForm, openApplicationForm, toggleTask, openTaskMenu, productAlerts, startupDay, refresh } from '../actions.js';
 import { CATEGORY_NAMES } from '../seed.js';
+import { gelStatus } from '../quick.js';
+import { keyOfISO, hmOfISO } from '../util.js';
 
 const ST_ICON = { realizada: 'check', pendiente: 'circle', pospuesta: 'clock', no_necesaria: 'minus' };
 const ST_LABEL = { realizada: 'Realizada', pendiente: 'Pendiente', pospuesta: 'Pospuesta', no_necesaria: 'No necesaria' };
@@ -50,6 +52,14 @@ export async function render(el) {
   const hasData = S.measurements.length + S.applications.length + S.logs.size > 0;
   const needBackup = hasData && (backupDays === null || backupDays >= (S.settings.backupReminderDays || 7));
   const cap = S.settings.pool;
+  const q = S.settings.quick;
+  const lastControl = [...S.measurements].filter(m => keyOfISO(m.ts) === today && typeof m.ph === 'number' && typeof m.cl === 'number').sort((a, b) => b.ts.localeCompare(a.ts))[0];
+  const quickMissing = !(q.chlorine.qty > 0 || q.chlorine.pct > 0) || !(q.phMinus.qty > 0);
+  const g = gelStatus(q.gel, today);
+  const gelCard = g.configured ? `<a class="card banner${g.left <= 1 ? ' warn' : ''}" href="#/mas/misproductos">${icon('clock')}<div><strong>Gel clarificador</strong><p class="small">${g.left > 1 ? `Revisarlo el ${fmtDate(g.check)} (faltan ${g.left} días).` : g.left === 1 ? `Revisarlo mañana (${fmtDate(g.check)}).` : 'Toca revisarlo: el control de hoy te pregunta cómo está.'}</p></div>${icon('chev')}</a>` : '';
+  const weeklyTodo = tasks.filter(t => t.status === 'pendiente' && t.kind === 'routine' && (S.routines.find(r => r.id === t.sourceId)?.freq.type || 'daily') !== 'daily');
+  const weeklyCard = weeklyTodo.length ? `<a class="card banner" href="#/control/nuevo">${icon('list')}<div><strong>Mantenimiento semanal: ${weeklyTodo.length} ${weeklyTodo.length === 1 ? 'tarea' : 'tareas'}</strong><p class="small">Te las pregunta el control de hoy.</p></div>${icon('chev')}</a>` : '';
+  const openTasks = (() => { try { return sessionStorage.getItem('romipool-tasks-open') === '1'; } catch { return false; } })();
 
   const unsafe = Object.entries(status.evals).filter(([k, e]) => e.state === 'noapto');
   const keyVals = ['ph', 'cl', 'clarity'].map(k => {
@@ -75,28 +85,32 @@ export async function render(el) {
     </div>
   </header>
 
+  ${S.measurements.length === 0 ? `<a class="card banner" href="#/mas/inicial">${icon('agua')}<div><strong>Medición inicial</strong><p class="small">Registrá la primera medición y los productos que ya pusiste, con día y hora.</p></div>${icon('chev')}</a>` : ''}
+  <section class="card control-card">
+    ${lastControl ? `<p class="small">${icon('check', 'inline')} Control hecho hoy a las ${hmOfISO(lastControl.ts)}: pH ${fmtNum(lastControl.ph, 1)} · cloro ${fmtNum(lastControl.cl, 1)} ppm.</p>` : '<p class="lead">Medí el pH y el cloro, sacá una foto del agua y RomiPool te dice qué poner.</p>'}
+    <a class="btn primary block big-btn" href="#/control/nuevo">${icon('agua')}<span>${lastControl ? 'Hacer otro control' : 'Hacer el control de hoy'}</span></a>
+    ${quickMissing ? `<a class="link" href="#/mas/misproductos">${icon('info')} Cargá Mis productos para que te diga las cantidades ${icon('chev')}</a>` : ''}
+  </section>
+
   <section class="card status st-${status.state}" aria-labelledby="st-title">
     <div class="status-head">${icon({ ok: 'check', sin: 'question', atencion: 'alert', noapto: 'stop' }[status.state])}
       <div><h2 id="st-title">${esc(status.title)}</h2><p class="small">${esc(status.detail)}</p></div></div>
     <div class="kvs">${keyVals}</div>
     ${unsafe.length ? `<ul class="alert-list">${unsafe.map(([k, e]) => `<li>${icon('stop')}<span><strong>${PARAM[k].label}:</strong> ${esc(e.note || 'fuera del límite configurado')}</span></li>`).join('')}</ul>` : ''}
-    <div class="btn-row">
-      <button type="button" class="btn primary" data-act="measure">${icon('agua')}<span>Registrar medición</span></button>
-      <button type="button" class="btn ghost" data-act="apply">${icon('productos')}<span>Registrar producto</span></button>
-    </div>
   </section>
+  ${gelCard}${weeklyCard}
 
   ${needBackup ? `<a class="card banner warn" href="#/mas/copias">${icon('shield')}<div><strong>${backupDays === null ? 'Todavía no hiciste ninguna copia de seguridad' : `Última copia de seguridad hace ${backupDays} días`}</strong><p class="small">Guardá una copia en iCloud Drive para no perder tus registros.</p></div>${icon('chev')}</a>` : ''}
 
   ${alerts.length ? `<section class="card"><h2 class="h-ic">${icon('box')}Productos</h2><ul class="alert-list">${alerts.map(a => `<li>${icon(a.kind === 'vence' ? 'clock' : 'alert')}<span>${esc(a.text)}</span></li>`).join('')}</ul><a class="link" href="#/productos/inventario">Ver inventario ${icon('chev')}</a></section>` : ''}
 
-  <section class="card">
-    <div class="row-between"><h2 class="h-ic">${icon('list')}Tareas de hoy</h2><span class="count">${prog.done} de ${prog.total}</span></div>
+  <details class="card fold" ${openTasks ? 'open' : ''} id="tasks-fold">
+    <summary><span class="h-ic">${icon('list')}Todas las tareas de hoy</span><span class="count">${prog.done} de ${prog.total}</span></summary>
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.pct}" aria-label="Progreso del día"><span style="width:${prog.pct}%"></span></div>
     <p class="small muted">${prog.total ? `${prog.pct} % resuelto. Completar tareas no significa que el agua esté en condiciones: eso lo indican las mediciones.` : 'No hay tareas programadas para hoy.'}</p>
     ${next ? `<p class="next">${icon('clock')}<span>Próxima: <strong>${esc(next.title)}</strong> · ${next.date === today ? 'hoy' : fmtDate(next.date)} a las ${next.time}</span></p>` : ''}
     <ul class="tasks" id="today-tasks">${tasks.map(t => taskRow(t)).join('')}</ul>
-  </section>
+  </details>
 
   ${overdue.length ? `<section class="card"><h2 class="h-ic">${icon('alert')}Tareas vencidas (${overdue.length})</h2>
     <p class="small muted">Tareas de días anteriores que quedaron pendientes. Marcalas como realizadas, no necesarias o posponelas.</p>
@@ -113,6 +127,8 @@ export async function render(el) {
   </section>
 
   <section class="quick">
+    <button type="button" class="quick-btn" data-act="measure">${icon('agua')}<span>Medición completa</span></button>
+    <button type="button" class="quick-btn" data-act="apply">${icon('productos')}<span>Registrar un producto</span></button>
     <a class="quick-btn" href="#/mas/diagnostico">${icon('steth')}<span>Diagnóstico</span></a>
     <a class="quick-btn" href="#/productos/calculadora">${icon('calc')}<span>Calculadora</span></a>
     <a class="quick-btn" href="#/mas/extra">${icon('rain')}<span>Rutina extraordinaria</span></a>
@@ -123,6 +139,7 @@ export async function render(el) {
   const od = el.querySelector('#overdue-tasks');
   if (od) bindTasks(od, overdue);
   el.querySelector('[data-act="share"]').onclick = async () => { const { dailySummary, shareText } = await import('../share.js'); shareText(dailySummary(today), 'Resumen del día'); };
+  el.querySelector('#tasks-fold').addEventListener('toggle', (e) => { try { sessionStorage.setItem('romipool-tasks-open', e.target.open ? '1' : '0'); } catch { /* sin almacenamiento */ } });
   el.querySelector('[data-act="measure"]').onclick = () => openMeasurementForm();
   el.querySelector('[data-act="apply"]').onclick = () => openApplicationForm();
   el.querySelector('[data-act="overdue-nn"]')?.addEventListener('click', async () => {

@@ -8,6 +8,8 @@ export const PARAMS = [
   { key: 'ch', label: 'Dureza cálcica', short: 'Dureza', unit: 'ppm', dec: 0, num: true, min: 0, max: 2000 },
   { key: 'cya', label: 'Ácido cianúrico (estabilizante)', short: 'Cianúrico', unit: 'ppm', dec: 0, num: true, min: 0, max: 500 },
   { key: 'temp', label: 'Temperatura del agua', short: 'Temperatura', unit: '°C', dec: 1, num: true, min: -5, max: 50 },
+  { key: 'tds', label: 'Sólidos disueltos totales (TDS)', short: 'TDS', unit: 'ppm', dec: 0, num: true, min: 0, max: 20000 },
+  { key: 'ec', label: 'Conductividad eléctrica (EC)', short: 'EC', unit: 'µS/cm', dec: 0, num: true, min: 0, max: 40000 },
   { key: 'pressure', label: 'Presión del filtro', short: 'Presión filtro', unit: '', dec: 2, num: true, min: 0, max: 100 },
   { key: 'level', label: 'Nivel del agua', short: 'Nivel', options: ['Normal', 'Bajo (debajo de la mitad del skimmer)', 'Alto'] },
   { key: 'clarity', label: 'Transparencia', short: 'Transparencia', options: ['Cristalina', 'Levemente turbia', 'Turbia', 'No se ve el fondo'] },

@@ -33,6 +33,8 @@ function extrasFor(k) {
   for (const p of S.products) if (p.expiry === k && !p.archived) out.push({ icon: 'clock', text: `Vence: ${p.name}` });
   for (const s of S.shopping) if (s.plannedDate === k && s.status === 'pendiente') out.push({ icon: 'cart', text: `Compra prevista: ${s.name}` });
   for (const e of S.equipment) if (e.nextMaintenance === k) out.push({ icon: 'wrench', text: `Mantenimiento: ${e.name}` });
+  const gq = S.settings.quick?.gel;
+  if (gq?.days > 0 && gq.placed) { const chk = gq.nextCheck && gq.nextCheck > addDays(gq.placed, gq.days) ? gq.nextCheck : addDays(gq.placed, gq.days); if (chk === k) out.push({ icon: 'clock', text: `Revisar ${gq.name || 'gel clarificador'}` }); }
   for (const e of S.equipment) if (e.warrantyEnd === k) out.push({ icon: 'shield', text: `Vence la garantía: ${e.name}` });
   return out;
 }

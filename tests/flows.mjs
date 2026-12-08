@@ -3,10 +3,11 @@ const BASE = process.env.ROMIPOOL_URL || 'http://127.0.0.1:8080/romipool/';
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, colorScheme: 'dark', timezoneId: 'America/Argentina/Buenos_Aires', permissions: ['clipboard-read', 'clipboard-write'] });
+await ctx.addInitScript(() => { window.__ROMIPOOL_NOW = '2026-12-04T15:00:00Z'; }); // viernes 04/12/2026, 12:00
 const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.goto(BASE); await p.waitForSelector('#wf');
-await p.fill('[name=name]', 'Prueba'); await p.selectOption('[name=type]', 'Fibra de vidrio'); await p.click('button[type=submit]'); await p.waitForSelector('#today-tasks');
+await p.fill('[name=name]', 'Prueba'); await p.selectOption('[name=type]', 'Fibra de vidrio'); await p.click('button[type=submit]'); await p.waitForSelector('.control-card');
 // Diagnóstico
 await p.goto(BASE + '#/mas/diagnostico'); await p.click('[data-p="verde"]');
 await p.fill('#df [name=ph]', '7,9'); await p.fill('#df [name=cl]', '0,3'); await p.selectOption('#df [name=q_fondo]', 'No');

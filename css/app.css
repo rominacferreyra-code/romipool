@@ -352,3 +352,56 @@ th { color: var(--ink2); font-weight: 700; }
 .welcome h1 { font-size: 30px; margin-bottom: 8px; }
 .noscript { padding: 20px; }
 @media (max-width: 360px) { .kvs { grid-template-columns: 1fr 1fr; } .row2 { grid-template-columns: 1fr; } h1 { font-size: 30px; } }
+
+/* Control guiado */
+.control-card .lead { margin-bottom: 4px; }
+.big-btn { min-height: 62px; font-size: 18.5px; border-radius: 18px; }
+.big-btn .ic { width: 26px; height: 26px; }
+.stepper { display: grid; grid-template-columns: 72px 1fr 72px; gap: 10px; align-items: center; margin: 18px 0 6px; }
+.stepper input { text-align: center; font-size: 46px; font-weight: 800; min-height: 84px; background: var(--bg); border: 2px solid var(--line); border-radius: 18px; font-variant-numeric: tabular-nums; padding: 6px; }
+.stepper input:focus { border-color: var(--accent); }
+.step-btn { min-height: 72px; border-radius: 18px; border: 0; background: var(--accent-soft); color: var(--ink); font-size: 34px; font-weight: 700; cursor: pointer; }
+.step-btn:active { transform: scale(.96); }
+.wizard-nav { position: sticky; bottom: calc(var(--tab-h) + var(--safe-b) + 10px); background: var(--bg); padding: 8px 0; }
+.wizard-nav .btn[disabled] { opacity: .5; }
+.photo-prev { width: 100%; max-height: 260px; object-fit: cover; border-radius: 16px; display: block; margin: 8px 0; }
+.yn { border: 0; padding: 0; margin: 14px 0; }
+.yn legend { font-weight: 600; margin-bottom: 8px; }
+.yn label { display: inline-flex; margin-right: 8px; }
+.yn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.yn span { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line); font-weight: 650; }
+.yn input:checked + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.yn input:checked + span::before { content: "✓ "; }
+.yn input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wk { list-style: none; padding: 0; margin: 0; }
+.wk li { border-top: 1px solid var(--line); padding: 12px 0; }
+.wk li:first-child { border-top: 0; }
+.wk-t { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; }
+.wk-seg { margin: 0; }
+.wk-seg > [aria-checked="true"] { background: var(--accent); color: var(--accent-ink); }
+.choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.choice[aria-pressed="true"]::after { content: "✓"; font-weight: 800; color: var(--accent); }
+.plan-list { list-style: none; padding: 0; margin: 0; counter-reset: plan; }
+.plan-list li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); counter-increment: plan; }
+.plan-list li:first-child { border-top: 0; }
+.plan-q { background: var(--accent-soft); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 6px; position: relative; }
+.plan-q::before { content: "Paso " counter(plan); position: absolute; top: -9px; left: 8px; font-size: 11px; font-weight: 800; background: var(--card); padding: 0 5px; border-radius: 6px; color: var(--accent); }
+.plan-q strong { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.plan-q span { font-weight: 700; color: var(--ink2); }
+.plan-p { font-weight: 700; margin: 0 0 2px; }
+.why { list-style: none; padding: 0; margin: 0; }
+.why li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.why li:first-child { border-top: 0; }
+.why .ic { color: var(--accent); margin-top: 1px; }
+.fold > summary { display: flex; justify-content: space-between; align-items: center; color: var(--ink); font-size: 18px; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "Ver"; font-size: 14px; color: var(--accent); margin-left: 8px; }
+.fold[open] > summary::after { content: "Ocultar"; }
+.fold > summary .count { margin-left: auto; }
+.preset { background: var(--bg); border-radius: 14px; padding: 10px 12px; margin: 6px 0 4px; }
+.preset select { background-color: var(--card); border-radius: 12px; border: 1.5px solid var(--line); margin-top: 6px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.row3 > .field { margin: 8px 0 0; }
+.ini-row { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+.ini-row:first-child { border-top: 0; }
+.choice .small { font-weight: 500; }

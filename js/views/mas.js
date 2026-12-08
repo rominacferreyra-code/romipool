@@ -3,6 +3,8 @@ import { esc } from '../util.js';
 
 const SECTIONS = [
   { group: 'Mi pileta', items: [
+    ['inicial', 'Medición inicial', 'agua', 'Primera medición y productos que ya pusiste, con día y hora', () => import('./inicial.js')],
+    ['misproductos', 'Mis productos', 'productos', 'Dosis de etiqueta para el control de hoy y gel clarificador', () => import('./misproductos.js')],
     ['config', 'Configuración', 'gear', 'Datos de la pileta, rangos, filtrado y apariencia', () => import('./config.js')],
     ['puesta', 'Puesta en marcha', 'play', 'Primeros 7 días desde el llenado', () => import('./puesta.js')],
     ['equipamiento', 'Equipamiento', 'wrench', 'Bomba, filtro, válvula y otros equipos', () => import('./equipo.js')],

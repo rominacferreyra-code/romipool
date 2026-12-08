@@ -16,7 +16,9 @@ const loaders = {
   agua: () => import('./views/agua.js'),
   calendario: () => import('./views/calendario.js'),
   productos: () => import('./views/productos.js'),
-  mas: () => import('./views/mas.js')
+  mas: () => import('./views/mas.js'),
+  control: () => import('./views/control.js'),
+  cargar: () => import('./views/cargar.js')
 };
 
 function parseHash() {
@@ -29,8 +31,9 @@ let renderSeq = 0;
 async function route() {
   const seq = ++renderSeq;
   const { tab, params } = parseHash();
+  const activeTab = (tab === 'control' || tab === 'cargar') ? 'hoy' : tab;
   document.querySelectorAll('.tabbar a').forEach(a => {
-    const on = a.dataset.tab === tab;
+    const on = a.dataset.tab === activeTab;
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
