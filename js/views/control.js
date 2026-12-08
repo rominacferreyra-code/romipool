@@ -124,7 +124,10 @@ function photoStep(el) {
   <section class="card">
     <p class="small">Sacale una foto al agua, de cerca y mirando hacia abajo, sin sombras fuertes. RomiPool analiza el tono para ver si hay verde y te lo dice en texto.</p>
     ${st.photo ? `<img class="photo-prev" src="${st.photo}" alt="Foto del agua">` : ''}
-    <label class="btn ${st.photo ? 'ghost' : 'primary'} block">${icon('camera')}<span>${st.photo ? 'Sacar otra foto' : 'Sacar o elegir foto'}</span><input type="file" accept="image/*" capture="environment" hidden id="ph"></label>
+    <div class="btn-row">
+      <label class="btn ${st.photo ? 'ghost' : 'primary'}">${icon('camera')}<span>Sacar foto</span><input type="file" accept="image/*" capture="environment" hidden id="phcam"></label>
+      <label class="btn ghost">${icon('upload')}<span>Elegir de la galería</span><input type="file" accept="image/*" hidden id="ph"></label>
+    </div>
     ${a ? (a.ok ? `<div class="note ${a.level === 'azul' ? 'info' : 'warn'}">${icon(a.level === 'azul' ? 'check' : 'alert')}<p><strong>${WATER_LEVEL_TEXT[a.level]}</strong><br><span class="small">Porcentaje de tono verde: ${fmtNum(a.ratio * 100, 0)} %. La luz y el reflejo pueden alterar el resultado: tomalo como orientación.</span></p></div>`
       : `<div class="note warn">${icon('alert')}<p>${esc(a.reason)}</p></div>`) : ''}
   </section>
@@ -133,7 +136,7 @@ function photoStep(el) {
     ${yn('slippery', '¿Las paredes están resbaladizas al tocarlas?', st.slippery)}
     ${yn('spots', '¿Ves puntos o manchas verdes?', st.spots)}
   </section>${nav(st.photo ? 'Siguiente' : 'Seguir sin foto')}`;
-  el.querySelector('#ph').onchange = async (e) => {
+  const onPick = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const blob = await compressImage(f);
@@ -143,6 +146,8 @@ function photoStep(el) {
     } catch (err) { toast(err.message, { kind: 'error' }); }
     draw(el);
   };
+  el.querySelector('#ph').onchange = onPick;
+  el.querySelector('#phcam').onchange = onPick;
   el.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => {
     st[r.name] = r.value === 'si';
     if (r.name === 'bottom' && r.value === 'no') toast('Si no se ve el fondo, no uses la pileta hasta resolverlo.', { kind: 'error' });

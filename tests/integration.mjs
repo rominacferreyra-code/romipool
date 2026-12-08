@@ -88,7 +88,7 @@ ok((await p.locator('.mitem').count()) === 1, 'Datos disponibles sin conexión')
 await ctx.setOffline(false);
 // Actualización
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-fs.writeFileSync(new URL('../sw.js', import.meta.url), sw.replace("const VERSION = '1.1.0'", "const VERSION = '1.1.0-prueba'"));
+fs.writeFileSync(new URL('../sw.js', import.meta.url), sw.replace("const VERSION = '1.1.1'", "const VERSION = '1.1.1-prueba'"));
 try {
   await p.goto(BASE + '#/hoy'); await p.reload();
   await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
@@ -97,7 +97,7 @@ try {
   await Promise.all([p.waitForEvent('load', { timeout: 15000 }), p.click('#update button')]);
   await p.waitForSelector('.control-card');
   const cacheKeys = await p.evaluate(() => caches.keys());
-  ok(cacheKeys.length === 1 && cacheKeys[0] === 'romipool-1.1.0-prueba', 'Caché vieja eliminada: ' + cacheKeys);
+  ok(cacheKeys.length === 1 && cacheKeys[0] === 'romipool-1.1.1-prueba', 'Caché vieja eliminada: ' + cacheKeys);
   await p.goto(BASE + '#/agua'); await p.waitForTimeout(300);
   ok((await p.locator('.mitem').count()) === 1, 'La actualización conservó los datos');
 } finally { fs.writeFileSync(new URL('../sw.js', import.meta.url), sw); }

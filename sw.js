@@ -1,6 +1,6 @@
 // Service worker de RomiPool: guarda la aplicación para funcionar sin conexión.
 // Solo maneja archivos de la app. Los datos (IndexedDB) nunca se tocan al actualizar.
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const CACHE = 'romipool-' + VERSION;
 const ASSETS = [
   './',
