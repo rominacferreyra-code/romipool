@@ -3,7 +3,7 @@ import { field, readForm, checkbox, toast } from '../ui.js';
 import { icon } from '../icons.js';
 import { esc, fmtNum, isValidHM, hmToMin } from '../util.js';
 import { estimateVolumeL } from '../calc.js';
-import { PARAM } from '../water.js';
+import { PARAM, PARAMS } from '../water.js';
 import { refresh } from '../actions.js';
 
 const SEASONS = [['verano', 'Verano (dic–feb)'], ['otono', 'Otoño (mar–may)'], ['invierno', 'Invierno (jun–ago)'], ['primavera', 'Primavera (sep–nov)'], ['intensivo', 'Modo intensivo']];
@@ -39,6 +39,10 @@ export async function render(el) {
     <h3>Horarios de filtrado orientativos</h3>
     <p class="hint">Escribí uno o más períodos separados por coma, en formato 24 horas. Ej.: 09:00-13:00, 15:00-19:00. Ajustalos según capacidad, temperatura, uso y caudal de la bomba.</p>
     ${SEASONS.map(([k, l]) => field({ name: 'filt_' + k, label: l, value: (st.filtration[k] || []).map(f => `${f.from}-${f.to}`).join(', ') })).join('')}
+  </section>
+  <section class="card"><h2>Qué medís</h2>
+    <p class="hint">Solo estos aparecen en «Registrar medición» y en Agua. Los demás quedan plegados en «Otros parámetros», por si algún día los medís.</p>
+    <div class="days">${PARAMS.map(p => `<label class="day"><input type="checkbox" name="mk_${p.key}" ${(st.measureKeys || []).includes(p.key) ? 'checked' : ''}><span>${p.short}</span></label>`).join('')}</div>
   </section>
   <section class="card"><h2>Modo de uso</h2>
     ${checkbox({ name: 'intensive', label: 'Modo intensivo (pileta climatizada o uso frecuente)', checked: st.intensive, hint: 'Activa controles diarios más frecuentes en cualquier estación. Las rutinas reducidas de otoño, invierno y primavera son solo para períodos sin uso.' })}
@@ -94,6 +98,8 @@ export async function render(el) {
     for (const k of RANGE_KEYS) st.ranges[k] = { min: values[`r_${k}_min`], max: values[`r_${k}_max`] };
     for (const k of Object.keys(st.safety)) if (values['s_' + k] != null) st.safety[k] = values['s_' + k];
     st.filtration = filtration;
+    st.measureKeys = PARAMS.filter(p => values['mk_' + p.key]).map(p => p.key);
+    if (!st.measureKeys.includes('ph') || !st.measureKeys.includes('cl')) { st.measureKeys = [...new Set(['ph', 'cl', ...st.measureKeys])]; toast('pH y cloro libre quedan siempre: son la base del control.'); }
     st.intensive = values.intensive;
     st.recencyHours = values.recencyHours || 36;
     st.backupReminderDays = values.backupReminderDays || 7;

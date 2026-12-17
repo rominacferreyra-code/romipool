@@ -14,8 +14,12 @@ export async function openMeasurementForm(existing = null, { only = null } = {})
   const m = existing || {};
   const date = m.ts ? keyOfISO(m.ts) : todayKey();
   const time = m.ts ? hmOfISO(m.ts) : nowHM();
-  const shown = only ? PARAMS.filter(p => only.includes(p.key)) : PARAMS;
-  const hidden = only ? PARAMS.filter(p => !only.includes(p.key)) : [];
+  // Se muestran los parámetros que medís (Configuración); el resto queda plegado. Si la medición ya tiene un valor, se muestra igual.
+  const mine = S.settings.measureKeys || PARAMS.map(p => p.key);
+  const keys = only || mine;
+  const has = (k) => m[k] !== undefined && m[k] !== null && m[k] !== '';
+  const shown = PARAMS.filter(p => keys.includes(p.key) || has(p.key));
+  const hidden = PARAMS.filter(p => !shown.includes(p));
   const pu = S.settings.pool.pressureUnit || 'kg/cm²';
   const renderParam = (p) => p.options
     ? field({ name: p.key, label: p.label, value: m[p.key] ?? '', options: [['', 'Sin registrar'], ...p.options] })
@@ -25,7 +29,7 @@ export async function openMeasurementForm(existing = null, { only = null } = {})
       <p class="muted small">Completá solo lo que mediste. Ningún campo es obligatorio salvo la fecha y la hora.</p>
       <div class="row2">${field({ name: 'date', label: 'Fecha', type: 'date', value: date, required: true })}${field({ name: 'time', label: 'Hora', type: 'time', value: time, required: true })}</div>
       ${shown.map(renderParam).join('')}
-      ${hidden.length ? `<details class="more"><summary>Más parámetros</summary>${hidden.map(renderParam).join('')}</details>` : ''}
+      ${hidden.length ? `<details class="more"><summary>Otros parámetros (los que no medís habitualmente)</summary>${hidden.map(renderParam).join('')}</details>` : ''}
       ${field({ name: 'notes', label: 'Observaciones', type: 'textarea', value: m.notes || '' })}
       <div class="field"><label>Fotografías (opcional)</label>
         <div class="photos" id="mphotos"></div>

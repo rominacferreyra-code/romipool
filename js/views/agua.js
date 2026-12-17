@@ -13,7 +13,10 @@ let custom = { from: '', to: '' };
 export async function render(el) {
   const status = overallStatus(S.measurements, S.settings, now());
   const sorted = [...S.measurements].sort((a, b) => b.ts.localeCompare(a.ts));
-  const numParams = PARAMS.filter(p => p.num);
+  const mine = S.settings.measureKeys || PARAMS.map(p => p.key);
+  const visible = PARAMS.filter(p => mine.includes(p.key) || status.latest[p.key]);
+  const numParams = visible.filter(p => p.num);
+  if (!numParams.some(p => p.key === chartParam)) chartParam = numParams[0]?.key || 'ph';
   const pu = S.settings.pool.pressureUnit || 'kg/cm²';
 
   el.innerHTML = `
@@ -28,7 +31,7 @@ export async function render(el) {
     <h2>Últimos valores</h2>
     <p class="small muted">Valores medidos. Los rangos objetivo son orientativos y se editan en Más > Configuración.</p>
     <ul class="param-list">
-      ${PARAMS.map(p => {
+      ${visible.map(p => {
         const l = status.latest[p.key];
         const e = status.evals[p.key];
         const rg = S.settings.ranges[p.key];

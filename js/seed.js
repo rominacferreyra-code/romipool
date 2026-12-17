@@ -41,6 +41,8 @@ export function defaultSettings() {
     // Límites a partir de los cuales la app indica "No apto para el baño según los parámetros registrados".
     safety: { phMin: 7.0, phMax: 7.8, clMinNoCya: 1, clMinCya: 2, clMax: 10, cyaMax: 90 },
     quick: defaultQuick(),
+    // Parámetros que se piden en el formulario de medición. Los demás quedan guardados en «Otros parámetros».
+    measureKeys: ['ph', 'cl', 'alk', 'cya', 'temp', 'level', 'clarity', 'algae', 'sediment', 'odor'],
     recencyHours: 36,
     intensive: false,
     theme: 'auto',
