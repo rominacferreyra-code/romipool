@@ -37,9 +37,15 @@ export function usesStabilizer(settings, latest) {
   return typeof cya === 'number' && cya > 0;
 }
 
+/** Rango objetivo de cloro libre: más alto cuando hay estabilizante, porque le quita fuerza al cloro. */
+export function clRange(settings, stabilized) {
+  return stabilized ? (settings.ranges.clStab || { min: 2, max: 4 }) : settings.ranges.cl;
+}
+
 export function evaluate(key, value, settings, latest = {}) {
   if (value === null || value === undefined || value === '') return { state: 'sin' };
-  const rg = settings.ranges[key] || {};
+  const stab = usesStabilizer(settings, latest) || !!settings.quick?.chlorine?.stabilized;
+  const rg = key === 'cl' ? clRange(settings, stab) : (settings.ranges[key] || {});
   const sf = settings.safety;
   const range = (v) => {
     if (rg.min != null && v < rg.min) return 'bajo';
@@ -52,7 +58,7 @@ export function evaluate(key, value, settings, latest = {}) {
       if (value < sf.phMin || value > sf.phMax) return { state: 'noapto', note: `Fuera de ${fmt(sf.phMin)} a ${fmt(sf.phMax)}` };
       return { state: range(value) };
     case 'cl': {
-      const minSafe = usesStabilizer(settings, latest) ? sf.clMinCya : sf.clMinNoCya;
+      const minSafe = stab ? sf.clMinCya : sf.clMinNoCya;
       if (value < minSafe) return { state: 'noapto', note: `Menor a ${fmt(minSafe)} ppm` };
       if (value > sf.clMax) return { state: 'noapto', note: `Mayor a ${fmt(sf.clMax)} ppm` };
       return { state: range(value) };

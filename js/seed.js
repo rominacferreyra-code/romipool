@@ -31,7 +31,8 @@ export function defaultSettings() {
     },
     ranges: {
       ph: { min: 7.2, max: 7.6 },
-      cl: { min: 2, max: 3 },
+      cl: { min: 1, max: 3 },
+      clStab: { min: 2, max: 4 }, // cloro libre cuando hay estabilizante (cloro granulado, pastillas o ácido cianúrico)
       cc: { min: null, max: 0.4 },
       alk: { min: 80, max: 120 },
       cya: { min: 30, max: 50 },
@@ -155,73 +156,107 @@ export function defaultRoutines() {
 }
 
 const step = (offset, time, title) => ({ offset, time, title });
+// «atardecer» se convierte en la hora del atardecer según la estación; «ahora+N» suma N horas.
 export function defaultExtraTemplates() {
   return [
-    { id: 'ex_lluvia', name: 'Lluvias intensas', steps: [
-      step(0, 'ahora', 'Retirar hojas y residuos de la superficie'),
-      step(0, 'ahora', 'Limpiar el canasto del skimmer'),
-      step(0, 'ahora', 'Revisar el nivel del agua (si subió mucho, consultar cómo bajarlo solo hasta el nivel normal del skimmer)'),
-      step(0, 'ahora', 'Medir pH y cloro libre'),
-      step(1, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(1, '09:00', 'Medir alcalinidad'),
-      step(1, '10:00', 'Cepillar paredes y fondo si hay sedimentos')
+    { id: 'ex_tormenta', name: 'Después de una tormenta o de semanas sin uso', steps: [
+      step(0, 'ahora', 'Si entró agua al tablero, a la bomba o al motor, no los enciendas: primero revisión eléctrica'),
+      step(0, 'ahora', 'Pasá el sacahojas por toda la superficie antes de que lo que flota se hunda'),
+      step(0, 'ahora', 'Con la bomba apagada, vaciá el canasto del skimmer y el del prefiltro de la bomba'),
+      step(0, 'ahora', 'Revisá el nivel: tiene que quedar a la mitad de la boca del skimmer. Para bajarlo, válvula en desagote (girala siempre con la bomba apagada)'),
+      step(0, 'ahora', 'Pasá el barrefondo despacio, de la parte baja a la profunda: en filtrar si hay poca suciedad; en desagote si hay mucha, reponiendo agua'),
+      step(0, 'ahora', 'Hacé el control de hoy: medí alcalinidad, pH y cloro. Primero se corrige la alcalinidad, después el pH'),
+      step(0, 'atardecer', 'Con el pH en rango: cloración de refuerzo al atardecer con la bomba funcionando (tu cloro indica duplicar la dosis después de lluvias)'),
+      step(0, 'atardecer', 'Justo después del cloro, cepillá paredes, escalones, playa húmeda y fondo'),
+      step(0, 'atardecer', 'Dejá la bomba filtrando toda la noche'),
+      step(1, '09:00', 'Medí cloro y pH. Si el cloro dio casi cero, repetí el refuerzo esta noche y volvé a cepillar'),
+      step(1, '10:00', 'Revisá la presión del filtro: retrolavado si subió respecto de la de filtro limpio'),
+      step(1, '10:00', 'Si el agua sigue opaca con los valores en rango, filtrá un día más antes de pensar en clarificador')
     ] },
-    { id: 'ex_tormenta', name: 'Tormentas', steps: [
-      step(0, 'ahora', 'No usar la pileta durante la tormenta eléctrica'),
-      step(0, 'ahora', 'Si el tablero, la bomba o los cables se mojaron, no tocarlos y revisar la instalación eléctrica antes de volver a encender'),
-      step(0, 'ahora', 'Retirar ramas, hojas y residuos'),
-      step(0, 'ahora', 'Limpiar el canasto del skimmer'),
-      step(1, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(1, '10:00', 'Cepillar y pasar barrefondo si hay sedimentos')
+    { id: 'ex_algas', name: 'Agua verde (algas)', steps: [
+      step(0, 'ahora', 'No uses la pileta hasta que el agua esté clara y el cloro medido en rango'),
+      step(0, 'ahora', 'Revisá primero: que no haya barro en el fondo, que el filtro funcione y que el agua no sea marrón (metales). Si pasa algo de eso, resolvelo antes'),
+      step(0, 'ahora', 'Medí alcalinidad y pH. Llevá el pH a 7,2–7,4 antes de clorar: con pH alto el cloro trabaja con mucha menos fuerza'),
+      step(0, 'ahora+6', 'Volvé a medir el pH: se corrige por tandas, esperando unas 6 horas entre una y otra'),
+      step(0, 'atardecer', 'Cepillá toda la pileta: paredes, piso, escalones y rincones'),
+      step(0, 'atardecer', 'Cloración de choque completa al atardecer, con la bomba funcionando (Más > Asistente de diagnóstico > Agua verde)'),
+      step(0, 'atardecer', 'Filtrá sin cortar: mínimo 12 horas, mejor 24'),
+      step(1, '09:00', 'Mirá el agua a las 24 horas. Igual de verde: medí y corregí el pH y repetí el choque completo. Gris o blanquecina: va bien, seguí filtrando'),
+      step(1, '10:00', 'Recién cuando dejó de estar verde (gris, blanca o clara), poné el alguicida. Nunca antes'),
+      step(2, '09:00', 'Si arriba está clara y la suciedad bajó al fondo: aspirá en desagote, reponiendo agua para que el nivel no baje del skimmer'),
+      step(3, '09:00', 'Medí pH y cloro. Si después de 3 choques completos con el pH bien sigue verde, o se vuelve verde en horas, no agregues más productos: revisá filtro, bomba y pérdidas con un técnico'),
+      step(4, '09:00', 'Dejá el agua estable: pH 7,2–7,6 y cloro en rango. Nadie al agua hasta que el cloro medido esté en rango')
+    ] },
+    { id: 'ex_lluvia', name: 'Lluvias intensas', steps: [
+      step(0, 'ahora', 'Retirá hojas y residuos de la superficie'),
+      step(0, 'ahora', 'Con la bomba apagada, limpiá el canasto del skimmer'),
+      step(0, 'ahora', 'Revisá el nivel: a la mitad de la boca del skimmer'),
+      step(0, 'ahora', 'Medí alcalinidad, pH y cloro: la lluvia los baja y diluye'),
+      step(0, 'atardecer', 'Si hace falta cloro, ponelo al atardecer (después de la lluvia, no antes de una tormenta anunciada)'),
+      step(1, '09:00', 'Medí pH, cloro y transparencia')
     ] },
     { id: 'ex_calor', name: 'Ola de calor', steps: [
-      step(0, '19:00', 'Medir pH y cloro libre'),
-      step(0, '19:00', 'Evaluar extender las horas de filtrado según el caudal de la bomba'),
-      step(1, '07:00', 'Medir pH y cloro libre'),
-      step(1, '19:00', 'Medir pH y cloro libre'),
-      step(2, '07:00', 'Medir pH y cloro libre'),
-      step(2, '19:00', 'Medir pH y cloro libre'),
-      step(0, '20:00', 'Colocar el cobertor cuando no se use la pileta')
+      step(0, '19:00', 'Medí pH y cloro libre'),
+      step(0, '19:00', 'Extendé las horas de filtrado según el caudal de la bomba'),
+      step(1, '07:00', 'Medí pH y cloro libre'),
+      step(1, '19:00', 'Medí pH y cloro libre'),
+      step(2, '07:00', 'Medí pH y cloro libre'),
+      step(2, '19:00', 'Medí pH y cloro libre'),
+      step(0, '20:00', 'Colocá el cobertor cuando no se use la pileta')
     ] },
     { id: 'ex_reunion', name: 'Reunión con muchas personas', steps: [
-      step(0, 'ahora', 'Medir pH y cloro libre antes de que lleguen'),
-      step(0, '20:00', 'Medir pH y cloro libre después del uso'),
-      step(0, '20:00', 'Verificar transparencia'),
-      step(0, '20:00', 'Limpiar el canasto del skimmer'),
-      step(1, '09:00', 'Medir pH, cloro libre y cloro combinado'),
-      step(1, '10:00', 'Cepillar paredes y playa húmeda')
+      step(0, 'ahora', 'Medí pH y cloro libre antes de que lleguen'),
+      step(0, '20:00', 'Medí pH y cloro libre después del uso'),
+      step(0, '20:00', 'Limpiá el canasto del skimmer'),
+      step(1, '09:00', 'Medí pH y cloro libre'),
+      step(1, '10:00', 'Cepillá paredes y playa húmeda')
     ] },
     { id: 'ex_uso', name: 'Uso intensivo de la pileta', steps: [
-      step(0, '20:00', 'Medir pH y cloro libre'),
-      step(0, '20:00', 'Limpiar el canasto del skimmer'),
-      step(1, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(1, '09:00', 'Verificar que el filtrado haya funcionado')
-    ] },
-    { id: 'ex_algas', name: 'Aparición de algas', steps: [
-      step(0, 'ahora', 'No usar la pileta hasta resolverlo si el agua está verde o no se ve el fondo'),
-      step(0, 'ahora', 'Abrir el asistente de diagnóstico: Agua verde'),
-      step(0, 'ahora', 'Medir pH y cloro libre'),
-      step(0, 'ahora', 'Cepillar paredes, escalones, playa húmeda y fondo'),
-      step(0, 'ahora', 'Mantener el filtrado funcionando'),
-      step(1, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(1, '10:00', 'Cepillar de nuevo y revisar la presión del filtro'),
-      step(2, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(3, '09:00', 'Medir pH, cloro libre y transparencia')
+      step(0, '20:00', 'Medí pH y cloro libre'),
+      step(0, '20:00', 'Limpiá el canasto del skimmer'),
+      step(1, '09:00', 'Medí pH, cloro libre y transparencia'),
+      step(1, '09:00', 'Verificá que el filtrado haya funcionado')
     ] },
     { id: 'ex_turbia', name: 'Agua turbia', steps: [
-      step(0, 'ahora', 'No usar la pileta si no se ve con claridad el fondo en la parte más profunda'),
-      step(0, 'ahora', 'Abrir el asistente de diagnóstico: Agua turbia'),
-      step(0, 'ahora', 'Medir pH, cloro libre y alcalinidad'),
-      step(0, 'ahora', 'Revisar la presión del filtro'),
-      step(1, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(2, '09:00', 'Medir pH, cloro libre y transparencia')
+      step(0, 'ahora', 'No uses la pileta si no se ve con claridad el fondo en la parte más profunda'),
+      step(0, 'ahora', 'Medí alcalinidad, pH y cloro libre'),
+      step(0, 'ahora', 'Revisá la presión del filtro y los canastos'),
+      step(0, 'atardecer', 'Si el cloro está bajo, reforzalo al atardecer con la bomba funcionando'),
+      step(1, '09:00', 'Medí pH, cloro libre y transparencia'),
+      step(2, '09:00', 'Si sigue opaca con los valores en rango, recién ahí clarificador compatible con tu filtro')
     ] },
     { id: 'ex_filtrado', name: 'Interrupción del filtrado', steps: [
-      step(0, 'ahora', 'Identificar la causa del corte (luz, temporizador, térmica, bomba). No manipular equipos eléctricos mojados'),
-      step(0, 'ahora', 'Cuando vuelva a funcionar, medir pH y cloro libre'),
-      step(0, 'ahora', 'Revisar la presión del filtro y el canasto de la bomba'),
-      step(1, '09:00', 'Medir pH, cloro libre y transparencia'),
-      step(1, '19:00', 'Verificar funcionamiento del filtrado')
+      step(0, 'ahora', 'Identificá la causa del corte (luz, temporizador, térmica, bomba). No manipules equipos eléctricos mojados'),
+      step(0, 'ahora', 'Antes de encender: canasto del prefiltro sin hojas y nivel por encima de la mitad del skimmer (la bomba no debe chupar aire)'),
+      step(0, 'ahora', 'Cuando vuelva a funcionar, medí pH y cloro libre'),
+      step(1, '09:00', 'Medí pH, cloro libre y transparencia')
+    ] },
+    { id: 'ex_viaje', name: 'Antes de irme de viaje', steps: [
+      step(0, 'ahora', 'Hacé el control de hoy y dejá pH y cloro en rango'),
+      step(0, 'ahora', 'Poné la dosis semanal de alguicida'),
+      step(0, 'ahora', 'Vaciá los canastos y dejá el nivel a la mitad del skimmer'),
+      step(0, 'ahora', 'Programá la bomba con temporizador: que no quede apagada'),
+      step(0, 'ahora', 'Al volver, activá «Después de una tormenta o de semanas sin uso»')
+    ] },
+    { id: 'ex_cierre', name: 'Cierre de otoño (agua por debajo de 15 °C)', steps: [
+      step(0, 'ahora', 'Sacahojas por toda la superficie, hasta la última hoja'),
+      step(0, 'ahora', 'Cepillá paredes, escalones, rincones y fondo aunque el agua se vea bien'),
+      step(0, 'ahora', 'Barrefondo despacio: que no quede nada pudriéndose en el fondo'),
+      step(0, 'ahora', 'Con la bomba apagada, vaciá los canastos y dejá el nivel a la mitad del skimmer'),
+      step(0, 'ahora', 'Retrolavado y enjuague del filtro (bomba apagada en cada cambio de válvula)'),
+      step(0, 'ahora', 'Medí alcalinidad, pH y estabilizante y dejalos en rango'),
+      step(0, 'atardecer', 'Con el pH en rango, cloración de refuerzo al atardecer con la bomba funcionando'),
+      step(1, '10:00', 'Poné el alguicida (dosis de la etiqueta)'),
+      step(1, '10:00', 'Programá la bomba de 2 a 4 horas por día: no la desenchufes todo el invierno')
+    ] },
+    { id: 'ex_apertura', name: 'Apertura de primavera (agua por encima de 15 °C)', steps: [
+      step(0, 'ahora', 'Si tiene cobertor, sacalo sin volcar adentro la suciedad acumulada'),
+      step(0, 'ahora', 'Reponé el nivel hasta la mitad del skimmer y vaciá los canastos'),
+      step(0, 'ahora', 'Sacahojas, cepillado completo y barrefondo'),
+      step(0, 'ahora', 'Retrolavado y enjuague; bomba de 4 a 6 horas por día'),
+      step(1, '10:00', 'Medí alcalinidad, pH y estabilizante; corregí primero la alcalinidad'),
+      step(1, 'atardecer', 'Con el pH en rango, cloración de refuerzo al atardecer con la bomba funcionando'),
+      step(2, '09:00', 'Medí pH y cloro: con el agua clara y el cloro en rango, la pileta está lista')
     ] }
   ];
 }

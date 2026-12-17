@@ -49,6 +49,9 @@ export async function render(el) {
   </section>
   <section class="card"><h2>Rangos objetivo (orientativos)</h2>
     <p class="hint">Son valores de referencia editables. No garantizan la seguridad sanitaria.</p>
+    <div class="range-row"><span>Cloro libre con estabilizante (cloro granulado, pastillas o ácido cianúrico en el agua) (ppm)</span><div class="row2">
+      ${field({ name: 'r_clStab_min', label: 'Mínimo', decimal: true, value: st.ranges.clStab?.min })}${field({ name: 'r_clStab_max', label: 'Máximo', decimal: true, value: st.ranges.clStab?.max })}</div>
+      <p class="hint">El estabilizante le quita fuerza al cloro, por eso con estabilizante el rango es más alto.</p></div>
     ${RANGE_KEYS.map(k => `<div class="range-row"><span>${PARAM[k].label}${PARAM[k].unit ? ' (' + PARAM[k].unit + ')' : ''}</span><div class="row2">
       ${field({ name: `r_${k}_min`, label: 'Mínimo', decimal: true, value: st.ranges[k]?.min })}${field({ name: `r_${k}_max`, label: 'Máximo', decimal: true, value: st.ranges[k]?.max })}</div></div>`).join('')}
   </section>
@@ -96,6 +99,7 @@ export async function render(el) {
     const pKeys = ['name', 'location', 'type', 'length', 'width', 'minDepth', 'maxDepth', 'beach', 'capacityL', 'capacityEstimated', 'fillDate', 'heaterPlanned', 'cover', 'disinfection', 'saltPlanned', 'stabilizer', 'filtrationSystem', 'pumpBrand', 'pumpModel', 'pumpFlow', 'filterType', 'filterCleanPressure', 'pressureUnit'];
     for (const k of pKeys) st.pool[k] = values[k];
     for (const k of RANGE_KEYS) st.ranges[k] = { min: values[`r_${k}_min`], max: values[`r_${k}_max`] };
+    st.ranges.clStab = { min: values.r_clStab_min, max: values.r_clStab_max };
     for (const k of Object.keys(st.safety)) if (values['s_' + k] != null) st.safety[k] = values['s_' + k];
     st.filtration = filtration;
     st.measureKeys = PARAMS.filter(p => values['mk_' + p.key]).map(p => p.key);

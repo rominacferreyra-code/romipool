@@ -61,6 +61,12 @@ export async function render(el) {
   const gelCard = g.configured ? `<a class="card banner${g.left <= 1 ? ' warn' : ''}" href="#/mas/misproductos">${icon('clock')}<div><strong>Gel clarificador</strong><p class="small">${g.left > 1 ? `Revisarlo el ${fmtDate(g.check)} (faltan ${g.left} días).` : g.left === 1 ? `Revisarlo mañana (${fmtDate(g.check)}).` : 'Toca revisarlo: el control de hoy te pregunta cómo está.'}</p></div>${icon('chev')}</a>` : '';
   const weeklyTodo = tasks.filter(t => t.status === 'pendiente' && t.kind === 'routine' && (S.routines.find(r => r.id === t.sourceId)?.freq.type || 'daily') !== 'daily');
   const weeklyCard = weeklyTodo.length ? `<a class="card banner" href="#/control/nuevo">${icon('list')}<div><strong>Mantenimiento semanal: ${weeklyTodo.length} ${weeklyTodo.length === 1 ? 'tarea' : 'tareas'}</strong><p class="small">Te las pregunta el control de hoy.</p></div>${icon('chev')}</a>` : '';
+  // Aviso por temperatura: las algas siguen el agua, no el calendario.
+  const tL = status.latest.temp;
+  const tRecent = tL && (now() - new Date(tL.ts)) < 7 * 86400000 ? tL.value : null;
+  const tempNote = tRecent === null ? '' : (season !== 'verano' && !S.settings.intensive && tRecent >= 21)
+    ? `El agua está a ${fmtNum(tRecent, 1)} °C: con el agua tibia las algas siguen activas. Conviene seguir con controles de verano (Más > Configuración > Modo intensivo).`
+    : (tRecent < 15 && season !== 'invierno') ? `El agua está a ${fmtNum(tRecent, 1)} °C: por debajo de 15 °C podés pasar a la rutina de invierno (Más > Rutinas extraordinarias > Cierre de otoño).` : '';
   const openTasks = (() => { try { return sessionStorage.getItem('romipool-tasks-open') === '1'; } catch { return false; } })();
 
   const keyVals = ['ph', 'cl', 'alk', 'cya'].map(k => {
@@ -100,6 +106,7 @@ export async function render(el) {
     ${status.latest.clarity ? `<p class="small">${icon(status.evals.clarity.state === 'ok' ? 'check' : 'alert', 'inline')} Transparencia: ${esc(status.latest.clarity.value)} (${fmtDateTime(status.latest.clarity.ts)})</p>` : ''}
     ${status.issues.length ? `<ul class="alert-list">${status.issues.map(i => `<li>${icon(i.state === 'noapto' ? 'stop' : i.state === 'bajo' ? 'down' : i.state === 'alto' ? 'up' : 'alert')}<span><strong>${esc(i.label)}: ${typeof i.value === 'number' ? fmtNum(i.value, i.dec) + (i.unit ? ' ' + i.unit : '') : esc(i.value)}</strong> · ${{ bajo: 'bajo', alto: 'elevado', atencion: 'revisar', noapto: 'no apto' }[i.state]} · medido el ${fmtDateTime(i.ts)}${i.note ? '. ' + esc(i.note) : ''}</span></li>`).join('')}</ul>` : ''}
   </section>
+  ${tempNote ? `<section class="card note info">${icon('thermo')}<p>${esc(tempNote)}</p></section>` : ''}
   ${gelCard}${weeklyCard}
 
   ${needBackup ? `<a class="card banner warn" href="#/mas/copias">${icon('shield')}<div><strong>${backupDays === null ? 'Todavía no hiciste ninguna copia de seguridad' : `Última copia de seguridad hace ${backupDays} días`}</strong><p class="small">Guardá una copia en iCloud Drive para no perder tus registros.</p></div>${icon('chev')}</a>` : ''}

@@ -49,6 +49,14 @@ async function migrate() {
     }
     await db.setMeta('mig_1_2', true);
   }
+  if (!(await db.getMeta('mig_1_3', false))) {
+    // 1.3: protocolos nuevos y revisados. Los que la persona editó (tienen updatedAt) no se tocan.
+    for (const t of defaultExtraTemplates()) {
+      const cur = S.extraTemplates.find(x => x.id === t.id);
+      if (!cur || !cur.updatedAt) await save('extraTemplates', { ...t });
+    }
+    await db.setMeta('mig_1_3', true);
+  }
 }
 
 /** Borra los registros (mediciones, tareas, aplicaciones, incidentes, movimientos de agua) y conserva

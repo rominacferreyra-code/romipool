@@ -30,17 +30,19 @@ export const PROBLEMS = [
     if (v(val, 'cya') !== null && v(val, 'cya') > s.ranges.cya.max) r.causes.push(`Ácido cianúrico alto (${fmt(v(val, 'cya'))} ppm): reduce la acción del cloro.`);
     r.causes.push('Filtrado insuficiente o cepillado poco frecuente.');
     r.steps.push(
-      'No usar la pileta hasta que el agua vuelva a estar clara y los parámetros estén en rango.',
-      'Si el pH está fuera de rango, corregirlo primero con el producto que corresponda (usá la calculadora). Dejar filtrar y volver a medir.',
-      'Elevar el cloro libre siguiendo la dosis de tratamiento de choque que indica el fabricante de tu cloro. Calculá la cantidad en Productos > Calculadora.',
-      'Cepillar paredes, escalones, playa húmeda y fondo.',
-      'Mantener el filtrado funcionando de forma continua hasta que el agua se aclare.',
-      'Limpiar el canasto del skimmer y revisar la presión del filtro. Hacer retrolavado solo si la presión lo indica según el manual.',
-      'Cuando el agua se aclare, pasar barrefondo en modo filtrado.',
-      'Un alguicida sin cobre puede usarse como complemento, nunca en lugar del cloro. Seguir la etiqueta.'
+      'No usar la pileta hasta que el agua esté clara y el cloro medido en rango.',
+      'Antes de clorar, revisá que no haya barro en el fondo, que el filtro funcione y que el agua no sea marrón (puede haber metales). Si pasa algo de eso, resolvelo primero.',
+      'Corregí primero la alcalinidad si está fuera de 80 a 120 ppm, y después llevá el pH a 7,2–7,4. Con el pH alto el cloro trabaja con mucha menos fuerza. Corregilo por tandas y esperá unas 6 horas entre medición y medición.',
+      'Al atardecer, cepillá toda la pileta: paredes, piso, escalones y rincones.',
+      'Enseguida, cloración de choque con la bomba funcionando, siguiendo la etiqueta de tu cloro. Un choque flojo no alcanza: tiene que ser la dosis completa.',
+      'Filtrá sin cortar: mínimo 12 horas seguidas, mejor 24.',
+      'A las 24 horas mirá el agua. Si sigue igual de verde: medí y corregí el pH y repetí el choque completo. Si se puso gris o blanquecina: son algas muertas, va bien; seguí filtrando.',
+      'Recién cuando deja de estar verde, poné el alguicida. No reemplaza al cloro.',
+      'Cuando arriba está clara y la suciedad bajó, aspirá en desagote reponiendo agua (bomba apagada al girar la válvula).',
+      'Si después de 3 choques completos con el pH bien sigue verde, o se vuelve verde en pocas horas, no agregues más productos: revisá filtro, bomba, canastos y posibles pérdidas con un técnico.'
     );
     r.remeasure.push('pH y cloro libre cada 12 a 24 horas', 'Transparencia', 'Presión del filtro');
-    r.followups.push(f(0, 'ahora', 'Cepillar toda la pileta (agua verde)'), f(1, '09:00', 'Medir pH, cloro libre y transparencia (seguimiento agua verde)'), f(1, '10:00', 'Cepillar y limpiar skimmer (seguimiento agua verde)'), f(2, '09:00', 'Medir pH, cloro libre y transparencia (seguimiento agua verde)'), f(3, '09:00', 'Medir pH, cloro libre y transparencia (seguimiento agua verde)'));
+    r.followups.push(f(0, 'ahora+6', 'Volver a medir el pH (agua verde)'), f(0, 'atardecer', 'Cepillar toda la pileta y choque al atardecer (agua verde)'), f(1, '09:00', 'Mirar el agua a las 24 h y medir pH y cloro (agua verde)'), f(2, '09:00', 'Medir pH, cloro y transparencia (agua verde)'), f(3, '09:00', 'Medir pH, cloro y transparencia (agua verde)'));
     r.avoid.push('No desagotar: en la gran mayoría de los casos el agua verde se recupera con cloro, filtrado y cepillado.');
     return r;
   }),
@@ -175,7 +177,7 @@ export const PROBLEMS = [
     const r = base(false);
     r.causes.push('Filtro saturado de suciedad.');
     if (ans.post === 'Sí') r.causes.push('Posible obstrucción, material filtrante apelmazado o falla del equipo.');
-    r.steps.push('Comparar con la presión de filtro limpio registrada en Configuración.', 'Apagar la bomba antes de mover la válvula selectora.', 'Hacer el retrolavado y el enjuague como indica el manual del filtro.', 'Registrar el retrolavado en Más > Conservación del agua.');
+    r.steps.push('Comparar con la presión de filtro limpio registrada en Configuración. Como referencia general, el retrolavado corresponde cuando sube alrededor de 0,5 kg/cm² sobre esa presión; si el manual del filtro indica otro valor, manda el manual.', 'Apagar la bomba antes de mover la válvula selectora.', 'Hacer el retrolavado y el enjuague como indica el manual del filtro.', 'Registrar el retrolavado en Más > Conservación del agua.');
     if (ans.post === 'Sí') r.steps.push('Si después del retrolavado la presión sigue alta, consultar al instalador o al servicio técnico.');
     if (!s.pool.filterCleanPressure) r.steps.unshift('Todavía no registraste la presión de filtro limpio: anotala después del próximo retrolavado para tener una referencia.');
     r.remeasure.push('Presión del filtro después del retrolavado');

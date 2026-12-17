@@ -2,6 +2,7 @@
 // Funciones puras (sin base de datos) para poder probarlas.
 import { diffDays, addDays } from './util.js';
 import { bicarbonate } from './calc.js';
+import { clRange } from './water.js';
 
 /** Datos de etiquetas encontrados públicamente. Se ofrecen para precargar; siempre hay que verificarlos con el envase. */
 export const PRESETS = {
@@ -131,7 +132,7 @@ export function decideCya(cya, settings, quick) {
 
 /** Decide qué hacer con el cloro libre. */
 export function decideCl(cl, settings, quick, volumeL, { stabilized = false } = {}) {
-  const r = settings.ranges.cl, sf = settings.safety;
+  const r = clRange(settings, stabilized), sf = settings.safety;
   if (typeof cl !== 'number') return { state: 'sin', text: 'No cargaste el cloro libre.' };
   const minSafe = stabilized ? sf.clMinCya : sf.clMinNoCya;
   const p = quick.chlorine;

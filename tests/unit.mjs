@@ -79,7 +79,7 @@ const res = await p.evaluate(async () => {
   // Evaluación del agua
   const sset = S.defaultSettings();
   ok(W.evaluate('ph', 7.4, sset).state === 'ok' && W.evaluate('ph', 7.7, sset).state === 'alto' && W.evaluate('ph', 7.9, sset).state === 'noapto', 'Estados de pH');
-  ok(W.evaluate('cl', 0.8, sset).state === 'noapto' && W.evaluate('cl', 1.5, sset).state === 'bajo' && W.evaluate('cl', 1.5, { ...sset, pool: { ...sset.pool, stabilizer: 'si' } }).state === 'noapto', 'Cloro mínimo según estabilizante');
+  ok(W.evaluate('cl', 0.8, sset).state === 'noapto' && W.evaluate('cl', 1.5, sset).state === 'ok' && W.evaluate('cl', 1.5, { ...sset, quick: { chlorine: { stabilized: true } } }).state === 'noapto' && W.evaluate('cl', 2.5, { ...sset, quick: { chlorine: { stabilized: true } } }).state === 'ok' && W.evaluate('cl', 1.5, { ...sset, pool: { ...sset.pool, stabilizer: 'si' } }).state === 'noapto', 'Cloro mínimo según estabilizante');
   ok(W.evaluate('clarity', 'No se ve el fondo', sset).state === 'noapto', 'Sin ver el fondo → no apto');
   const st0 = W.overallStatus([], sset, new Date());
   ok(st0.state === 'sin' && st0.title === 'Estado del agua sin verificar', 'Sin mediciones → sin verificar');
@@ -116,7 +116,7 @@ const res = await p.evaluate(async () => {
   const dc = D.runDiagnosis('circulacion', {}, { sintoma: 'Salta la térmica o el disyuntor' }, sset);
   ok(dc.risk.includes('electrico'), 'Riesgo eléctrico detectado');
   ok(D.PROBLEMS.length === 15, 'Problemas cubiertos: ' + D.PROBLEMS.length);
-  ok(!JSON.stringify(D.PROBLEMS.map(x => x.rules({}, {}, sset))).match(/\d+\s?(ml|mL|g|kg|L)\b/), 'El diagnóstico no inventa dosis');
+  ok(!JSON.stringify(D.PROBLEMS.map(x => x.rules({}, {}, sset))).replace(/kg\/cm/g, '').match(/\d+\s?(ml|mL|g|kg|L)\b/), 'El diagnóstico no inventa dosis');
   return R;
 });
 for (const [c, m] of res) console.log((c ? 'OK   ' : 'FAIL ') + m);

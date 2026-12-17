@@ -1,5 +1,5 @@
 import { S } from '../state.js';
-import { overallStatus, PARAMS, PARAM, evaluate, series, bigChanges, CHANGE_THRESHOLDS } from '../water.js';
+import { overallStatus, PARAMS, PARAM, evaluate, series, bigChanges, CHANGE_THRESHOLDS, clRange, usesStabilizer } from '../water.js';
 import { now, todayKey, addDays, fmtDateTime, fmtNum, esc, instantFrom, isValidKey, fmtDate } from '../util.js';
 import { icon } from '../icons.js';
 import { stateBadge, emptyState } from '../ui.js';
@@ -34,7 +34,7 @@ export async function render(el) {
       ${visible.map(p => {
         const l = status.latest[p.key];
         const e = status.evals[p.key];
-        const rg = S.settings.ranges[p.key];
+        const rg = p.key === 'cl' ? clRange(S.settings, usesStabilizer(S.settings, status.latest) || !!S.settings.quick?.chlorine?.stabilized) : S.settings.ranges[p.key];
         const u = p.unit ? ' ' + p.unit : '';
         const rgTxt = !rg || (rg.min == null && rg.max == null) ? '' : rg.min != null && rg.max != null ? `Objetivo: ${fmtNum(rg.min)} a ${fmtNum(rg.max)}${u}` : rg.max != null ? `Objetivo: hasta ${fmtNum(rg.max)}${u}` : `Objetivo: desde ${fmtNum(rg.min)}${u}`;
         const unit = p.key === 'pressure' ? pu : p.unit;
@@ -105,7 +105,7 @@ function drawChart(el) {
     from = instantFrom(addDays(todayKey(), -(+period - 1)), '00:00').toISOString();
   }
   const pts = series(S.measurements, chartParam, from, to);
-  const rg = S.settings.ranges[chartParam];
+  const rg = chartParam === 'cl' ? clRange(S.settings, !!S.settings.quick?.chlorine?.stabilized || S.measurements.some(m => m.cya > 0)) : S.settings.ranges[chartParam];
   lineChart(el.querySelector('#chart'), { points: pts, label: p.label, unit: chartParam === 'pressure' ? (S.settings.pool.pressureUnit || 'kg/cm²') : p.unit, range: rg && (rg.min != null || rg.max != null) ? rg : null, dec: p.dec });
   const ch = bigChanges(pts, CHANGE_THRESHOLDS[chartParam] || Infinity);
   let trend = '';

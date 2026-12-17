@@ -4,7 +4,8 @@ import { icon } from '../icons.js';
 import { esc, uid, todayKey, isValidHM, fmtDate } from '../util.js';
 import { createOneoffs, refresh } from '../actions.js';
 
-const when = (s) => `${s.offset === 0 ? 'Hoy' : s.offset === 1 ? 'Mañana' : `En ${s.offset} días`}${s.time === 'ahora' ? ', ahora' : s.time ? ', ' + s.time : ''}`;
+const timeText = (t) => t === 'ahora' ? 'ahora' : t === 'atardecer' ? 'al atardecer' : /^ahora\+\d+$/.test(t || '') ? `${t.split('+')[1]} horas después` : t;
+const when = (s) => `${s.offset === 0 ? 'Hoy' : s.offset === 1 ? 'Mañana' : `En ${s.offset} días`}${s.time ? ', ' + timeText(s.time) : ''}`;
 
 export async function render(el) {
   const recent = S.incidents.filter(i => i.type === 'Rutina extraordinaria').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
@@ -30,13 +31,13 @@ async function templateForm(t = null) {
   const steps = t ? t.steps.map(s => ({ ...s })) : [{ offset: 0, time: 'ahora', title: '' }];
   const rowHTML = (s, i) => `<div class="step-row" data-i="${i}">
     <select name="off_${i}" aria-label="Día">${[0, 1, 2, 3, 4, 5, 6, 7].map(o => `<option value="${o}" ${o === s.offset ? 'selected' : ''}>${o === 0 ? 'Hoy' : o === 1 ? 'Mañana' : `Día +${o}`}</option>`).join('')}</select>
-    <input name="time_${i}" aria-label="Hora (o «ahora»)" value="${esc(s.time)}" placeholder="09:00 o ahora">
+    <input name="time_${i}" aria-label="Hora (o «ahora»)" value="${esc(s.time)}" placeholder="09:00, ahora o atardecer">
     <input name="title_${i}" aria-label="Tarea" value="${esc(s.title)}" placeholder="Tarea">
     <button type="button" class="icon-btn" data-rm="${i}" aria-label="Quitar tarea">${icon('close')}</button></div>`;
   await sheet({
     title: t ? 'Editar rutina extraordinaria' : 'Nueva rutina extraordinaria', wide: true,
     body: `<form id="tf" novalidate>${field({ name: 'name', label: 'Nombre', value: t?.name || '', required: true })}
-      <p class="hint">Para cada tarea elegí el día, la hora (en formato 24 horas, o escribí «ahora») y la descripción.</p>
+      <p class="hint">Para cada tarea elegí el día, la hora (formato 24 horas, o escribí «ahora» o «atardecer») y la descripción.</p>
       <div id="steps"></div><button type="button" class="btn ghost small-btn" data-add>${icon('plus')}<span>Agregar tarea</span></button></form>
       ${t ? `<button type="button" class="btn danger ghost block" data-del>${icon('trash')}<span>Eliminar rutina</span></button>` : ''}`,
     actions: `<button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn primary" data-save>Guardar</button>`,
@@ -57,9 +58,10 @@ async function templateForm(t = null) {
         if (!ok) return;
         const clean = steps.filter(s => s.title);
         if (!clean.length) { toast('Agregá al menos una tarea.', { kind: 'error' }); return; }
-        const bad = clean.find(s => s.time !== 'ahora' && s.time !== '' && !isValidHM(s.time.padStart(5, '0')));
-        if (bad) { toast(`Hora inválida en «${bad.title}». Usá 09:00 o «ahora».`, { kind: 'error' }); return; }
-        clean.forEach(s => { if (s.time && s.time !== 'ahora') s.time = s.time.padStart(5, '0'); });
+        const special = (t) => t === 'ahora' || t === 'atardecer' || /^ahora\+\d+$/.test(t);
+        const bad = clean.find(s => s.time !== '' && !special(s.time) && !isValidHM(s.time.padStart(5, '0')));
+        if (bad) { toast(`Hora inválida en «${bad.title}». Usá 09:00, «ahora» o «atardecer».`, { kind: 'error' }); return; }
+        clean.forEach(s => { if (s.time && !special(s.time)) s.time = s.time.padStart(5, '0'); });
         await save('extraTemplates', { ...(t || {}), id: t?.id || uid('ex'), name: values.name, steps: clean });
         d.finish(true); toast('Rutina guardada.'); refresh();
       };

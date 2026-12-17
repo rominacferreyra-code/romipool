@@ -2,7 +2,7 @@
 import { S, save, remove, setTaskStatus, savePhoto, getPhoto, deletePhoto } from './state.js';
 import { sheet, field, readForm, toast, confirmDialog, compressImage, checkbox } from './ui.js';
 import { PARAMS } from './water.js';
-import { esc, todayKey, nowHM, instantFrom, keyOfISO, hmOfISO, addDays, fmtDate, fmtNum, isValidHM, uid, hmToMin, minToHM, diffDays } from './util.js';
+import { seasonOf, esc, todayKey, nowHM, instantFrom, keyOfISO, hmOfISO, addDays, fmtDate, fmtNum, isValidHM, uid, hmToMin, minToHM, diffDays } from './util.js';
 import { convert, sameFamily, UNIT_KEYS, UNITS } from './calc.js';
 import { PRODUCT_TYPES } from './seed.js';
 import { icon } from './icons.js';
@@ -241,7 +241,8 @@ export async function createOneoffs(steps, origin, suffix = '') {
   for (const s of steps) {
     let date = addDays(base, s.offset || 0);
     let time = s.time;
-    if (time === 'ahora') time = now;
+    if (time === 'atardecer') time = { verano: '20:00', otono: '19:00', invierno: '18:00', primavera: '19:30' }[seasonOf(date)];
+    else if (time === 'ahora') time = now;
     else if (/^ahora\+\d+$/.test(time || '')) {
       const t = hmToMin(now) + 60 * +time.split('+')[1];
       if (t >= 24 * 60) { date = addDays(date, 1); time = minToHM(t - 24 * 60); } else time = minToHM(t);

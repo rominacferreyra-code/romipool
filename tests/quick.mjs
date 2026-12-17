@@ -14,6 +14,7 @@ const unit = await p.goto(BASE + 'manifest.webmanifest').then(() => p.evaluate(a
   const Q = await import(base + 'js/quick.js');
   const S = await import(base + 'js/seed.js');
   const set = S.defaultSettings();
+  set.ranges.cl = { min: 2, max: 3 }; // estas pruebas usan el rango sin estabilizante de 2 a 3
   const q = Q.defaultQuick();
   const R = [];
   const ok = (c, m) => R.push([!!c, m]);
