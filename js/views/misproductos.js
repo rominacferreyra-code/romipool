@@ -29,6 +29,7 @@ function phBlock(kind, title, p, verb) {
       ${field({ name: `${kind}_perL`, label: 'Cada', options: [['', 'Elegir…'], ...PER], value: p.perL != null ? String(p.perL) : '' })}
       ${field({ name: `${kind}_effect`, label: `Con esa dosis el pH ${verb === 'baja' ? 'baja' : 'sube'}`, decimal: true, value: p.effect, placeholder: 'Ej.: 0,1 o 0,2' })}
     </div>
+    ${kind === 'phMinus' ? field({ name: 'phMinus_alkDose', label: 'Dosis para «Alcalinidad arriba de 120 ppm» (mL por m³), si la etiqueta la indica', decimal: true, value: p.alkDose }) : ''}
     ${field({ name: `${kind}_wait`, label: 'Cómo aplicarlo y cuánto esperar (según la etiqueta)', type: 'textarea', rows: 2, value: p.wait })}
     <p class="small muted" data-note></p></section>`;
 }
@@ -93,7 +94,7 @@ export async function render(el) {
     q.chlorine = { name: values.chlorine_name, qty: num('chlorine_qty'), unit: values.chlorine_unit, perL: per('chlorine_perL'), pct: num('chlorine_pct'), freq: values.chlorine_freq, stabilized: values.chlorine_stabilized, wait: values.chlorine_wait };
     for (const k of ['phMinus', 'phPlus']) {
       const table = [0, 1, 2].map(i => ({ min: num(`${k}_t${i}_min`), max: num(`${k}_t${i}_max`), dose: num(`${k}_t${i}_dose`) })).filter(r => r.min != null || r.max != null);
-      q[k] = { name: values[`${k}_name`], mode: values[`${k}_mode`], qty: num(`${k}_qty`), unit: values[`${k}_mode`] === 'tabla' ? 'mL' : values[`${k}_unit`], perL: per(`${k}_perL`), effect: num(`${k}_effect`), table, wait: values[`${k}_wait`] };
+      q[k] = { name: values[`${k}_name`], mode: values[`${k}_mode`], qty: num(`${k}_qty`), unit: values[`${k}_mode`] === 'tabla' ? 'mL' : values[`${k}_unit`], perL: per(`${k}_perL`), effect: num(`${k}_effect`), table, alkDose: k === 'phMinus' ? num('phMinus_alkDose') : null, wait: values[`${k}_wait`] };
     }
     q.algaecide = { name: values.algaecide_name, qty: num('algaecide_qty'), unit: values.algaecide_unit, perL: per('algaecide_perL'), strongQty: num('algaecide_strongQty'), wait: values.algaecide_wait };
     const placedChanged = values.gel_placed !== q.gel.placed;

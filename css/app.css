@@ -405,3 +405,4 @@ th { color: var(--ink2); font-weight: 700; }
 .ini-row { border-top: 1px solid var(--line); padding: 10px 0 4px; }
 .ini-row:first-child { border-top: 0; }
 .choice .small { font-weight: 500; }
+.kvs.kvs4 { grid-template-columns: 1fr 1fr; }

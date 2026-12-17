@@ -31,6 +31,7 @@ export async function render(el) {
   <section class="card"><h2>Medición inicial</h2>
     <div class="row2">${field({ name: 'date', label: 'Fecha', type: 'date', value: fill, required: true })}${field({ name: 'time', label: 'Hora', type: 'time', value: nowHM(), required: true })}</div>
     <div class="row2">${field({ name: 'ph', label: 'pH', decimal: true })}${field({ name: 'cl', label: 'Cloro libre', decimal: true, unit: 'ppm' })}</div>
+    <div class="row2">${field({ name: 'alk', label: 'Alcalinidad', decimal: true, unit: 'ppm' })}${field({ name: 'cya', label: 'Estabilizante', decimal: true, unit: 'ppm' })}</div>
     <div class="row2">${field({ name: 'temp', label: 'Temperatura', decimal: true })}${field({ name: 'tu', label: 'Unidad', options: [['C', '°C'], ['F', '°F']], value: 'C' })}</div>
     <div class="row2">${field({ name: 'tds', label: 'TDS', decimal: true, unit: 'ppm' })}${field({ name: 'ec', label: 'EC', decimal: true, unit: 'µS/cm' })}</div>
     <p class="hint">TDS y EC son del medidor blanco (sólidos disueltos y conductividad). Su «ppm» no es cloro.</p>
@@ -65,7 +66,7 @@ export async function render(el) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     readRows();
-    const { values, ok } = readForm(form, { ranges: { ph: { min: 0, max: 14 }, cl: { min: 0, max: 50 }, tds: { min: 0, max: 20000 }, ec: { min: 0, max: 40000 } } });
+    const { values, ok } = readForm(form, { ranges: { ph: { min: 0, max: 14 }, cl: { min: 0, max: 50 }, alk: { min: 0, max: 500 }, cya: { min: 0, max: 300 }, tds: { min: 0, max: 20000 }, ec: { min: 0, max: 40000 } } });
     if (!ok) return;
     if (!isValidHM(values.time)) { toast('La hora de la medición no es válida.', { kind: 'error' }); return; }
     const apps = [];
@@ -78,7 +79,7 @@ export async function render(el) {
       apps.push({ ...r, qtyN: q });
     }
     const m = { id: uid('me'), ts: instantFrom(values.date, values.time).toISOString(), notes: values.notes || 'Medición inicial', initial: true };
-    for (const k of ['ph', 'cl', 'tds', 'ec']) if (values[k] != null) m[k] = values[k];
+    for (const k of ['ph', 'cl', 'alk', 'cya', 'tds', 'ec']) if (values[k] != null) m[k] = values[k];
     if (values.temp != null) m.temp = Math.round((values.tu === 'F' ? (values.temp - 32) * 5 / 9 : values.temp) * 10) / 10;
     if (values.clarity) m.clarity = values.clarity;
     await save('measurements', m);

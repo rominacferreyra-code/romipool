@@ -1,6 +1,6 @@
 // Control guiado de hoy: pH → cloro libre → foto del agua → mantenimiento semanal → gel → qué poner.
 import { S, ctx, save, setTaskStatus, savePhoto, saveSettings, capacityL } from '../state.js';
-import { decidePH, decideCl, decideAlgae, analyzeWaterPixels, WATER_LEVEL_TEXT, gelStatus, buildPlan, GEL_ANSWERS, applyGelAnswer } from '../quick.js';
+import { decidePH, decideCl, decideAlk, decideCya, decideAlgae, analyzeWaterPixels, WATER_LEVEL_TEXT, gelStatus, buildPlan, GEL_ANSWERS, applyGelAnswer } from '../quick.js';
 import { tasksForDate } from '../tasks.js';
 import { usesStabilizer, latestValues } from '../water.js';
 import { now, todayKey, nowHM, addDays, diffDays, keyOfISO, fmtDate, fmtNum, esc, uid, hmToMin, parseNum } from '../util.js';
@@ -21,6 +21,9 @@ function weeklyPending() {
       if (t.status !== 'pendiente' || t.kind !== 'routine') continue;
       const rt = S.routines.find(r => r.id === t.sourceId);
       if (!rt || rt.freq.type === 'daily') continue;
+      // Las mediciones que ya se hacen en el control no se vuelven a preguntar como tarea semanal.
+      const ms = (t.measure || '').split(',').filter(Boolean);
+      if (ms.length && ms.every(x => ['ph', 'cl', 'alk', 'cya', 'clarity'].includes(x))) continue;
       if (i > 0 || k === todayKey()) out.push(t);
     }
   }
@@ -33,11 +36,11 @@ function gelProduct() { return S.products.find(p => !p.archived && p.type === 'c
 function newState() {
   const weekly = weeklyPending();
   const gel = gelStatus(S.settings.quick.gel, todayKey());
-  const steps = ['ph', 'cl', 'foto'];
+  const steps = ['ph', 'cl', 'alk', 'cya', 'foto'];
   if (weekly.length) steps.push('semanal');
   if (gel.configured && gel.ask) steps.push('gel');
   steps.push('resultado');
-  return { i: 0, steps, ph: null, cl: null, photo: null, photoBlob: null, analysis: null, bottom: true, slippery: false, spots: false, weekly, weeklyAns: {}, gel, gelAns: null, extra: {}, strip: !!stripProduct(), done: false };
+  return { i: 0, steps, ph: null, cl: null, alk: null, cya: null, skipped: {}, photo: null, photoBlob: null, analysis: null, bottom: true, slippery: false, spots: false, weekly, weeklyAns: {}, gel, gelAns: null, extra: {}, strip: !!stripProduct(), done: false };
 }
 
 export async function render(el, params) {
@@ -57,7 +60,7 @@ const nav = (nextLabel = 'Siguiente', disabled = false) => `<div class="btn-row 
 
 function draw(el) {
   const step = st.steps[st.i];
-  if (step === 'ph' || step === 'cl') return numberStep(el, step);
+  if (NUM[step]) return numberStep(el, step);
   if (step === 'foto') return photoStep(el);
   if (step === 'semanal') return weeklyStep(el);
   if (step === 'gel') return gelStep(el);
@@ -68,22 +71,30 @@ function bindNav(el, onNext) {
   el.querySelector('[data-next]')?.addEventListener('click', () => { if (onNext && onNext() === false) return; st.i++; draw(el); window.scrollTo(0, 0); });
 }
 
+const NUM = {
+  ph: { title: '¿Cuánto te dio el pH?', hint: 'Escribí el número que marca el medidor o la cinta.', step: 0.1, dec: 1, def: 7.4, max: 14, unit: '', ex: '7,4' },
+  cl: { title: '¿Cuánto te dio el cloro libre?', hint: 'Escribí el valor en ppm que marca la cinta.', step: 0.5, dec: 1, def: 2, max: 50, unit: 'ppm', ex: '2' },
+  alk: { title: '¿Cuánto te dio la alcalinidad?', hint: 'En la cinta suele figurar como «Alcalinidad total» o «TA», en ppm.', step: 10, dec: 0, def: 100, max: 500, unit: 'ppm', ex: '120', skip: true },
+  cya: { title: '¿Cuánto te dio el estabilizante?', hint: 'En la cinta suele figurar como «Estabilizante», «Ácido cianúrico» o «CYA», en ppm.', step: 10, dec: 0, def: 30, max: 300, unit: 'ppm', ex: '30', skip: true, extras: true }
+};
+
 function numberStep(el, key) {
-  const isPh = key === 'ph';
+  const c = NUM[key];
   const rg = S.settings.ranges[key];
   const last = latestValues(S.measurements)[key];
-  const val = st[key] ?? (last ? last.value : (isPh ? 7.4 : 2));
-  el.innerHTML = `${head(isPh ? '¿Cuánto te dio el pH?' : '¿Cuánto te dio el cloro libre?')}
+  const val = st[key] ?? (last ? last.value : c.def);
+  el.innerHTML = `${head(c.title)}
   <section class="card">
-    <p class="small muted">${isPh ? 'Medí el pH y escribí el número que marca el medidor.' : 'Medí el cloro libre y escribí el valor en ppm.'} Objetivo: ${fmtNum(rg.min)} a ${fmtNum(rg.max)}${isPh ? '' : ' ppm'}.</p>
+    <p class="small muted">${c.hint} Objetivo: ${fmtNum(rg.min)} a ${fmtNum(rg.max)}${c.unit ? ' ' + c.unit : ''}.</p>
     <div class="stepper">
-      <button type="button" class="step-btn" data-d="-1" aria-label="Restar 0,1">−</button>
-      <input id="num" type="text" inputmode="decimal" value="${fmtNum(val, 1)}" aria-label="${isPh ? 'pH medido' : 'Cloro libre medido en ppm'}">
-      <button type="button" class="step-btn" data-d="1" aria-label="Sumar 0,1">+</button>
+      <button type="button" class="step-btn" data-d="-1" aria-label="Restar ${fmtNum(c.step)}">−</button>
+      <input id="num" type="text" inputmode="decimal" value="${st[key] === null && st.skipped?.[key] ? '' : fmtNum(val, c.dec)}" aria-label="${esc(c.title)}">
+      <button type="button" class="step-btn" data-d="1" aria-label="Sumar ${fmtNum(c.step)}">+</button>
     </div>
-    <p class="center small muted">${isPh ? '' : 'ppm'}${last ? `${isPh ? '' : ' · '}Última medición: ${fmtNum(last.value, 1)}` : ''}</p>
+    <p class="center small muted">${c.unit}${last ? `${c.unit ? ' · ' : ''}Última medición: ${fmtNum(last.value, c.dec)}` : ''}</p>
     <p class="err center" id="nerr" hidden></p>
-    ${isPh ? '' : `${stripProduct() ? `<label class="check"><input type="checkbox" id="strip" ${st.strip ? 'checked' : ''}><span>Usé una cinta reactiva (se descuenta 1 del stock: quedan ${fmtNum(stripProduct().qty)})</span></label>` : ''}
+    ${c.skip ? `<button type="button" class="btn ghost block" data-skip>${icon('minus')}<span>Hoy no lo medí</span></button>` : ''}
+    ${!c.extras ? '' : `${stripProduct() ? `<label class="check"><input type="checkbox" id="strip" ${st.strip ? 'checked' : ''}><span>Usé una cinta reactiva (se descuenta 1 del stock: quedan ${fmtNum(stripProduct().qty)})</span></label>` : ''}
     <details class="more"><summary>Otras mediciones (opcional)</summary>
       <div class="row2"><div class="field"><label for="x_temp">Temperatura del agua</label><div class="input-wrap"><input id="x_temp" inputmode="decimal" value="${st.extra.tempRaw ?? ''}"></div></div>
         <div class="field"><label for="x_tu">Unidad</label><div class="input-wrap"><select id="x_tu"><option value="C" ${st.extra.tu !== 'F' ? 'selected' : ''}>°C</option><option value="F" ${st.extra.tu === 'F' ? 'selected' : ''}>°F</option></select></div></div></div>
@@ -94,24 +105,34 @@ function numberStep(el, key) {
   </section>${nav()}`;
   const inp = el.querySelector('#num');
   el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
-    const n = parseNum(inp.value); const v = Math.max(0, Math.round(((isNaN(n) || n === null ? val : n) + 0.1 * +b.dataset.d) * 10) / 10);
-    inp.value = fmtNum(v, 1);
+    const n = parseNum(inp.value);
+    const base = (n === null || isNaN(n)) ? val : n;
+    const v = Math.max(0, Math.round((base + c.step * +b.dataset.d) * 10) / 10);
+    inp.value = fmtNum(v, c.dec);
   });
   inp.onfocus = () => inp.select();
+  const readExtras = (err) => {
+    if (!c.extras) return true;
+    const g = (id) => el.querySelector(id)?.value?.trim() ?? '';
+    const tRaw = g('#x_temp'), tds = g('#x_tds'), ec = g('#x_ec'), tu = g('#x_tu') || 'C';
+    const tn = tRaw === '' ? null : parseNum(tRaw), tdn = tds === '' ? null : parseNum(tds), ecn = ec === '' ? null : parseNum(ec);
+    if ([tn, tdn, ecn].some(v => v !== null && (isNaN(v) || v < 0))) { err.textContent = 'Revisá las otras mediciones: tienen que ser números.'; err.hidden = false; return false; }
+    st.extra = { tempRaw: tRaw, tu, temp: tn === null ? null : Math.round((tu === 'F' ? (tn - 32) * 5 / 9 : tn) * 10) / 10, tds: tdn, ec: ecn };
+    const sc = el.querySelector('#strip'); if (sc) st.strip = sc.checked;
+    return true;
+  };
+  el.querySelector('[data-skip]')?.addEventListener('click', () => {
+    if (!readExtras(el.querySelector('#nerr'))) return;
+    st[key] = null; st.skipped = { ...(st.skipped || {}), [key]: true };
+    st.i++; draw(el); window.scrollTo(0, 0);
+  });
   bindNav(el, () => {
     const n = parseNum(inp.value);
-    const max = isPh ? 14 : 50;
     const err = el.querySelector('#nerr');
-    if (n === null || isNaN(n) || n < 0 || n > max) { err.textContent = `Escribí un número entre 0 y ${max}, por ejemplo ${isPh ? '7,4' : '2,5'}.`; err.hidden = false; inp.focus(); return false; }
+    if (n === null || isNaN(n) || n < 0 || n > c.max) { err.textContent = `Escribí un número entre 0 y ${c.max}, por ejemplo ${c.ex}.${c.skip ? ' Si no lo mediste, tocá «Hoy no lo medí».' : ''}`; err.hidden = false; inp.focus(); return false; }
     st[key] = n;
-    if (!isPh) {
-      const g = (id) => el.querySelector(id)?.value?.trim() ?? '';
-      const tRaw = g('#x_temp'), tds = g('#x_tds'), ec = g('#x_ec'), tu = g('#x_tu') || 'C';
-      const tn = tRaw === '' ? null : parseNum(tRaw), tdn = tds === '' ? null : parseNum(tds), ecn = ec === '' ? null : parseNum(ec);
-      if ([tn, tdn, ecn].some(v => v !== null && (isNaN(v) || v < 0))) { err.textContent = 'Revisá las otras mediciones: tienen que ser números.'; err.hidden = false; return false; }
-      st.extra = { tempRaw: tRaw, tu, temp: tn === null ? null : Math.round((tu === 'F' ? (tn - 32) * 5 / 9 : tn) * 10) / 10, tds: tdn, ec: ecn };
-      const sc = el.querySelector('#strip'); if (sc) st.strip = sc.checked;
-    }
+    if (st.skipped) delete st.skipped[key];
+    return readExtras(err);
   });
 }
 
@@ -200,22 +221,25 @@ function decisions() {
   const vol = capacityL();
   const q = S.settings.quick;
   const latest = latestValues(S.measurements);
-  const stab = usesStabilizer(S.settings, latest) || !!q.chlorine.stabilized;
+  // El mínimo de cloro depende de si hay estabilizante en el agua: manda la medición de hoy si existe.
+  const stab = typeof st.cya === 'number' ? st.cya > 0 : (usesStabilizer(S.settings, latest) || !!q.chlorine.stabilized);
   const lastAlg = [...S.applications].filter(a => a.productType === 'alguicida').sort((a, b) => b.ts.localeCompare(a.ts))[0];
   const lastAlgDays = lastAlg ? diffDays(keyOfISO(lastAlg.ts), todayKey()) : null;
   const phD = decidePH(st.ph, S.settings, q, vol);
   const clD = decideCl(st.cl, S.settings, q, vol, { stabilized: stab });
   const alD = decideAlgae({ photoLevel: st.analysis?.ok ? st.analysis.level : null, slippery: st.slippery, greenSpots: st.spots, bottomVisible: st.bottom, lastAlgaecideDays: lastAlgDays }, q, vol);
-  const plan = buildPlan(phD, clD, alD);
+  const alkD = decideAlk(st.alk, S.settings, q, vol);
+  const cyaD = decideCya(st.cya, S.settings, q);
+  const plan = buildPlan(phD, clD, alD, alkD);
   if (st.gelAns === 'nuevo') plan.items.push({ product: q.gel.name || 'Gel clarificador', qty: 1, unit: 'unidad', type: 'clarificador', how: 'Colocalo en el canasto del skimmer o del prefiltro, como indica el envase.', order: 4, gel: true });
-  return { vol, phD, clD, alD, plan };
+  return { vol, phD, clD, alD, alkD, cyaD, plan };
 }
 
 function resultStep(el) {
-  const { vol, phD, clD, alD, plan } = decisions();
+  const { vol, phD, clD, alD, alkD, cyaD, plan } = decisions();
   const est = S.settings.pool.capacityEstimated;
-  const missing = [phD.missing, clD.missing, alD.missing].filter(Boolean);
-  const stIcon = (s) => ({ ok: 'check', alto: 'up', bajo: 'down', noapto: 'stop', sin: 'question' }[s] || 'info');
+  const missing = [alkD.missing, plan.phDeferred ? null : phD.missing, clD.missing, alD.missing].filter(Boolean);
+  const stIcon = (s) => ({ ok: 'check', alto: 'up', bajo: 'down', noapto: 'stop', sin: 'question', atencion: 'alert' }[s] || 'info');
   el.innerHTML = `${head('Qué tenés que poner hoy')}
   ${plan.unsafe ? `<section class="card status st-noapto"><div class="status-head">${icon('stop')}<div><h2>No uses la pileta por ahora</h2><p class="small">Según lo que registraste, hay valores fuera de los límites. Corregí y volvé a medir antes de bañarte.</p></div></div></section>` : ''}
   <section class="card plan">
@@ -228,8 +252,10 @@ function resultStep(el) {
   </section>
   <section class="card"><h2>Por qué</h2>
     <ul class="why">
-      <li>${icon(stIcon(phD.state))}<span>${esc(phD.text)}${phD.dose?.basis ? ' ' + esc(phD.dose.basis) : ''}${phD.note ? ' ' + esc(phD.note) : ''}</span></li>
+      <li>${icon(stIcon(phD.state))}<span>${esc(phD.text)}${phD.dose?.basis && !plan.phDeferred ? ' ' + esc(phD.dose.basis) : ''}${phD.note ? ' ' + esc(phD.note) : ''}${plan.phDeferred ? ' Primero se corrige la alcalinidad; el pH lo ajustás en el próximo control, con una medición nueva.' : ''}</span></li>
       <li>${icon(stIcon(clD.state))}<span>${esc(clD.text)}</span></li>
+      <li>${icon(stIcon(alkD.state))}<span>${esc(alkD.text)}</span></li>
+      <li>${icon(stIcon(cyaD.state))}<span>${esc(cyaD.text)}</span></li>
       <li>${icon(alD.level === 'ninguno' ? 'check' : 'leaf')}<span>${st.analysis?.ok ? esc(WATER_LEVEL_TEXT[st.analysis.level]) + ' ' : ''}${esc(alD.text)}</span></li>
       ${alD.steps.map(s => `<li>${icon('wave')}<span>${esc(s)}</span></li>`).join('')}
     </ul></section>
@@ -246,6 +272,8 @@ async function finish(applied, plan) {
   const nowISO = now().toISOString();
   const photoIds = st.photoBlob ? [await savePhoto(st.photoBlob)] : [];
   const m = { id: uid('me'), ts: nowISO, ph: st.ph, cl: st.cl, photoIds, notes: 'Control de hoy' };
+  if (typeof st.alk === 'number') m.alk = st.alk;
+  if (typeof st.cya === 'number') m.cya = st.cya;
   if (st.extra.temp != null) m.temp = st.extra.temp;
   if (st.extra.tds != null) m.tds = st.extra.tds;
   if (st.extra.ec != null) m.ec = st.extra.ec;
@@ -276,7 +304,8 @@ async function finish(applied, plan) {
   for (const t of tasksForDate(todayKey(), ctx())) {
     if (t.status !== 'pendiente') continue;
     const measures = (t.measure || '').split(',');
-    const isMeasure = measures.some(x => ['ph', 'cl', 'clarity'].includes(x)) || /agregar productos/i.test(t.title);
+    const measured = ['ph', 'cl', 'clarity', ...(typeof st.alk === 'number' ? ['alk'] : []), ...(typeof st.cya === 'number' ? ['cya'] : [])];
+    const isMeasure = (measures.filter(Boolean).length && measures.filter(Boolean).every(x => measured.includes(x))) || /agregar productos/i.test(t.title);
     if (isMeasure && (!t.time || hmToMin(t.time) <= limit)) await setTaskStatus(t, 'realizada', { reason: 'Hecho en el control de hoy' });
   }
   for (const t of st.weekly) {

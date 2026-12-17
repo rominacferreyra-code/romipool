@@ -36,9 +36,9 @@ const res = await p.evaluate(async () => {
   const n = (k) => T.tasksForDate(k, ctx).length;
   ok(n('2026-12-04') === 14, 'Vie 04/12/2026 (llenado): 10 diarias + 4 de puesta = ' + n('2026-12-04'));
   ok(n('2026-12-11') === 10, 'Vie 11/12: 10 diarias (terminó puesta) = ' + n('2026-12-11'));
-  ok(n('2026-12-05') === 4+10+8+5, 'Sáb 05/12 (primer sábado): 10+8+5+4 puesta = ' + n('2026-12-05'));
+  ok(n('2026-12-05') === 4+10+8+4, 'Sáb 05/12 (primer sábado, dureza opcional desactivada): 10+8+4+4 puesta = ' + n('2026-12-05'));
   ok(n('2026-12-12') === 18, 'Sáb 12/12: 10 diarias + 8 sabatinas = ' + n('2026-12-12'));
-  ok(n('2027-01-02') === 23, 'Sáb 02/01/2027 primer sábado del año = ' + n('2027-01-02'));
+  ok(n('2027-01-02') === 22, 'Sáb 02/01/2027 primer sábado del año = ' + n('2027-01-02'));
   ok(n('2027-03-01') === 1, 'Lun 01/03/2027 otoño: control pH y cloro = ' + n('2027-03-01'));
   ok(n('2027-03-06') === 4, 'Sáb 06/03/2027 otoño: hojas, limpieza, equipos y alcalinidad (primer sábado) = ' + n('2027-03-06'));
   ok(n('2027-06-01') === 1 && n('2027-06-02') === 0, 'Invierno: martes sí, miércoles no');
@@ -55,7 +55,7 @@ const res = await p.evaluate(async () => {
   const ctx2 = { routines: routines.filter(r => r.id !== 'rt_001'), oneoffs: [], logs, settings };
   ok(T.tasksForDate('2026-12-04', ctx2).some(t => t.id === 'rt_001|2026-12-04' && t.status === 'realizada'), 'Historial conservado tras eliminar la rutina');
   const od = T.overdueTasks('2026-12-06', '2026-12-04', ctx);
-  ok(od.length === 14 + 27, 'Vencidas desde el inicio: ' + od.length);
+  ok(od.length === 14 + 26, 'Vencidas desde el inicio: ' + od.length);
   ok(T.overdueTasks('2026-12-04', '2026-12-04', ctx).length === 0, 'Sin vencidas el primer día');
   // Calculadora
   const cl = C.chlorineLiquid({ volumeL: 30000, current: 1, target: 3, conc: 80, concUnit: 'gl' });

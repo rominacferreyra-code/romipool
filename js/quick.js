@@ -1,6 +1,7 @@
 // Lógica del control guiado: decide qué poner a partir de pH, cloro libre, foto del agua y datos de las etiquetas.
 // Funciones puras (sin base de datos) para poder probarlas.
 import { diffDays, addDays } from './util.js';
+import { bicarbonate } from './calc.js';
 
 /** Datos de etiquetas encontrados públicamente. Se ofrecen para precargar; siempre hay que verificarlos con el envase. */
 export const PRESETS = {
@@ -40,7 +41,7 @@ export function defaultQuick() {
   return {
     weeklyDay: 6,
     chlorine: { name: '', qty: null, unit: 'g', perL: null, pct: null, freq: 'diaria' },
-    phMinus: { name: '', mode: 'efecto', qty: null, unit: 'mL', perL: null, effect: null, table: [], wait: '' },
+    phMinus: { name: '', mode: 'efecto', qty: null, unit: 'mL', perL: null, effect: null, table: [], alkDose: null, wait: '' },
     phPlus: { name: '', mode: 'efecto', qty: null, unit: 'mL', perL: null, effect: null, table: [], wait: '' },
     algaecide: { name: '', qty: null, unit: 'mL', perL: null, strongQty: null, wait: '' },
     gel: { name: 'Gel clarificador', days: null, placed: '', nextCheck: '' }
@@ -94,6 +95,38 @@ export function decidePH(ph, settings, quick, volumeL) {
   out.text += ` Hay que ${high ? 'bajarlo' : 'subirlo'} hasta ${fmt(target)}.`;
   out.dose = { product: p.name || kind, qty: practical(qty, p.unit), unit: p.unit, type: high ? 'ph_menos' : 'ph_mas', how };
   return out;
+}
+
+/** Alcalinidad total: se corrige antes que el pH (así lo indican las etiquetas de los reguladores de pH). */
+export function decideAlk(alk, settings, quick, volumeL) {
+  const r = settings.ranges.alk;
+  if (typeof alk !== 'number') return { state: 'sin', text: 'No mediste la alcalinidad.' };
+  if (alk >= r.min && alk <= r.max) return { state: 'ok', text: `Alcalinidad ${fmt(alk)} ppm: está bien (objetivo ${fmt(r.min)} a ${fmt(r.max)}).` };
+  const out = { state: alk < r.min ? 'bajo' : 'alto', defersPH: true };
+  if (alk < r.min) {
+    const target = mid(r);
+    out.text = `Alcalinidad ${fmt(alk)} ppm: está baja. Se corrige antes que el pH, con bicarbonato de sodio.`;
+    const b = volumeL > 0 ? bicarbonate({ volumeL, current: alk, target }) : null;
+    if (b?.ok && !b.none) out.dose = { product: 'Bicarbonato de sodio', qty: practical(b.qty, 'g'), unit: 'g', type: 'alcalinidad', basis: `Para llevarla a ${fmt(target)} ppm (1,68 g por m³ por cada ppm).`, how: 'Disolvelo en un balde con agua de la pileta y repartilo con el filtro funcionando. Mañana volvé a medir alcalinidad y pH.' };
+    else out.missing = 'Falta la capacidad de la pileta para calcular el bicarbonato.';
+    return out;
+  }
+  out.text = `Alcalinidad ${fmt(alk)} ppm: está alta. Hace que el pH tienda a subir. Se baja de a poco con reductor de pH.`;
+  const p = quick.phMinus;
+  if (p.alkDose > 0 && volumeL > 0) out.dose = { product: p.name || 'Reductor de pH', qty: practical(p.alkDose * volumeL / 1000, 'mL'), unit: 'mL', type: 'ph_menos', basis: `Fila «Alcalinidad arriba de 120 ppm» de la etiqueta: ${fmt(p.alkDose)} mL por m³.`, how: p.wait || 'Con el filtro funcionando, repartilo en el agua.' };
+  else out.missing = 'Para calcular el reductor, cargá en Mis productos la dosis de la fila «Alcalinidad arriba de 120 ppm» de su etiqueta.';
+  return out;
+}
+
+/** Estabilizante (ácido cianúrico). No se agrega a ciegas: el cloro estabilizado ya lo aporta. */
+export function decideCya(cya, settings, quick) {
+  const r = settings.ranges.cya, sf = settings.safety;
+  const stab = !!quick.chlorine.stabilized;
+  if (typeof cya !== 'number') return { state: 'sin', text: 'No mediste el estabilizante.' };
+  if (cya > sf.cyaMax) return { state: 'atencion', text: `Estabilizante ${fmt(cya)} ppm: muy alto. El cloro pierde fuerza. Solo baja renovando parte del agua: consultá antes de desagotar.` };
+  if (cya > r.max) return { state: 'alto', text: `Estabilizante ${fmt(cya)} ppm: por encima del objetivo (${fmt(r.min)} a ${fmt(r.max)}). No agregues estabilizante.${stab ? ' Tu cloro es estabilizado y lo sigue subiendo: vigilalo en cada control.' : ''}` };
+  if (cya < r.min) return { state: 'bajo', text: stab ? `Estabilizante ${fmt(cya)} ppm: bajo, pero tu cloro es estabilizado y lo va subiendo solo. No hace falta agregarlo aparte.` : `Estabilizante ${fmt(cya)} ppm: bajo. El sol gasta el cloro más rápido. Podés calcular estabilizante en Productos > Calculadora.` };
+  return { state: 'ok', text: `Estabilizante ${fmt(cya)} ppm: está bien.` };
 }
 
 /** Decide qué hacer con el cloro libre. */
@@ -218,14 +251,18 @@ export function applyGelAnswer(gel, answer, today) {
   return g;
 }
 
-/** Arma el plan final ordenado: primero pH, luego alguicida, al final cloro (al atardecer). */
-export function buildPlan(phD, clD, alD) {
+/** Arma el plan final ordenado: alcalinidad, pH, alguicida y al final cloro (al atardecer).
+ *  Si la alcalinidad está fuera de rango, el pH se corrige otro día (después de volver a medir). */
+export function buildPlan(phD, clD, alD, alkD) {
   const items = [];
-  if (phD?.dose) items.push({ ...phD.dose, order: 1, wait: 'Recién cuando termine la recirculación que indica la etiqueta, pasá al producto siguiente.' });
+  let phDeferred = false;
+  if (alkD?.dose) items.push({ ...alkD.dose, order: 0, wait: 'Recién después de que recircule, seguí con el producto siguiente.' });
+  if (phD?.dose && alkD?.defersPH) phDeferred = true;
+  else if (phD?.dose) items.push({ ...phD.dose, order: 1, wait: 'Recién cuando termine la recirculación que indica la etiqueta, pasá al producto siguiente.' });
   if (alD?.dose) items.push({ ...alD.dose, order: 2, wait: '' });
   if (clD?.dose) items.push({ ...clD.dose, order: 3, wait: clD.recheck || '' });
   const unsafe = !!(phD?.unsafe || clD?.unsafe || alD?.unsafe);
-  return { items, unsafe };
+  return { items, unsafe, phDeferred };
 }
 
 function fmt(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }

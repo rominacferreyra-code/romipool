@@ -41,6 +41,8 @@ export async function render(el) {
     ${navigator.storage?.persist ? `<button type="button" class="btn ghost block" data-persist>${icon('shield')}<span>Solicitar almacenamiento persistente</span></button>` : ''}
     <p class="small muted">iOS puede rechazar el pedido o no informarlo. Aunque se conceda, igual conviene hacer copias.</p>
   </section>
+  <section class="card"><h2>Empezar de cero los registros</h2><p class="small">Borra mediciones, tareas marcadas, productos aplicados, fotos e historial. <strong>Conserva</strong> la configuración de la pileta, Mis productos, el stock, la lista de compras, los equipos y las rutinas. Antes se guarda una copia automática interna.</p>
+    <button type="button" class="btn ghost block" data-reset>${icon('history')}<span>Empezar de cero los registros</span></button></section>
   <section class="card"><h2>Borrar todos los datos</h2><p class="small muted">Elimina todos los registros de este dispositivo. Antes se guarda una copia automática interna.</p>
     <button type="button" class="btn danger ghost block" data-wipe>${icon('trash')}<span>Borrar todos los datos</span></button></section>`;
 
@@ -92,6 +94,15 @@ export async function render(el) {
     toast(r ? 'El navegador concedió almacenamiento persistente.' : 'El navegador no concedió el almacenamiento persistente. Seguí haciendo copias.', { kind: r ? 'ok' : 'error' });
     render(el);
   });
+  el.querySelector('[data-reset]').onclick = async () => {
+    if (!await confirmDialog('¿Empezar de cero los registros?', { ok: 'Sí, empezar de cero', danger: true, detail: 'Se borran mediciones, tareas marcadas, aplicaciones, fotos e historial. Se conservan la configuración, Mis productos, el stock y las rutinas.' })) return;
+    const { saveSnapshot } = await import('../backup.js');
+    await saveSnapshot('Antes de empezar de cero los registros');
+    const { resetRecords } = await import('../state.js');
+    await resetRecords();
+    toast('Listo: registros en cero. Ahora podés cargar la medición inicial.');
+    location.hash = '#/mas/inicial';
+  };
   el.querySelector('[data-wipe]').onclick = async () => {
     if (!await confirmDialog('¿Borrar todos los datos de RomiPool en este dispositivo?', { ok: 'Sí, borrar', danger: true, detail: 'Se guardará una copia automática interna antes de borrar.' })) return;
     if (!await confirmDialog('Última confirmación: esta acción elimina mediciones, tareas, productos y configuración.', { ok: 'Borrar definitivamente', danger: true })) return;

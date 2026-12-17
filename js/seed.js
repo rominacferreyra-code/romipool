@@ -108,7 +108,7 @@ export function defaultRoutines() {
     r({ title: 'Retrolavado solo si corresponde según el equipo', time: '10:00', seasons: V, freq: SAT, category: 'equipos', notes: 'Hacerlo únicamente si la presión subió respecto de la presión de filtro limpio, según el manual del filtro. Apagar la bomba antes de mover la válvula selectora.' }),
     r({ title: 'Medir alcalinidad', time: '10:00', seasons: V, freq: SAT, category: 'medicion', measure: 'alk' }),
     // VERANO, primer sábado del mes
-    r({ title: 'Medir dureza cálcica', time: '11:00', seasons: V, freq: FIRST_SAT, category: 'medicion', measure: 'ch' }),
+    r({ title: 'Medir dureza cálcica (opcional)', time: '11:00', seasons: V, freq: FIRST_SAT, category: 'medicion', measure: 'ch', active: false, notes: 'Opcional en piletas de fibra. Activala si tenés cómo medirla o si aparecen sarro o agua blanquecina.' }),
     r({ title: 'Medir ácido cianúrico', time: '11:00', seasons: V, freq: FIRST_SAT, category: 'medicion', measure: 'cya' }),
     r({ title: 'Revisar equipos', time: '11:00', seasons: V, freq: FIRST_SAT, category: 'equipos' }),
     r({ title: 'Revisar inventario', time: '11:00', seasons: V, freq: FIRST_SAT, category: 'inventario' }),
@@ -132,7 +132,7 @@ export function defaultRoutines() {
     r({ title: 'Medir pH y cloro libre', time: '10:00', seasons: ['primavera'], freq: LMV, category: 'medicion', measure: 'ph,cl', hideInIntensive: true }),
     r({ title: 'Limpieza semanal (cepillado, barrefondo, skimmer)', time: '10:30', seasons: ['primavera'], freq: SAT, category: 'limpieza' }),
     r({ title: 'Control de equipos y presión del filtro', time: '10:30', seasons: ['primavera'], freq: SAT, category: 'equipos', measure: 'pressure' }),
-    r({ title: 'Análisis completo del agua antes de la temporada (pH, cloro, alcalinidad, dureza, cianúrico)', time: '10:00', seasons: ['primavera'], freq: { type: 'yearly', month: 11, day: 15 }, category: 'medicion', measure: 'ph,cl,alk,ch,cya' }),
+    r({ title: 'Análisis completo del agua antes de la temporada (pH, cloro, alcalinidad y estabilizante)', time: '10:00', seasons: ['primavera'], freq: { type: 'yearly', month: 11, day: 15 }, category: 'medicion', measure: 'ph,cl,alk,cya' }),
 
     // MODO INTENSIVO (pileta climatizada o uso frecuente), cualquier estación
     r({ title: 'Medir pH y cloro libre (mañana)', time: '07:00', seasons: ['todas'], scope: 'intensivo', freq: DAILY, category: 'medicion', measure: 'ph,cl' }),

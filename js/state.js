@@ -36,6 +36,30 @@ export async function init() {
     await db.setMeta('seeded', true);
   }
   await reload();
+  await migrate();
+}
+
+/** Ajustes de datos entre versiones. Nunca borran registros. */
+async function migrate() {
+  if (!(await db.getMeta('mig_1_2', false))) {
+    // 1.2: la dureza cálcica pasa a ser opcional; el control mide pH, cloro, alcalinidad y estabilizante.
+    for (const r of S.routines) {
+      if (r.measure === 'ch' && r.active) { await save('routines', { ...r, active: false, title: r.title.includes('opcional') ? r.title : r.title + ' (opcional)', notes: r.notes || 'Opcional en piletas de fibra. Activala si tenés cómo medirla o si aparecen sarro o agua blanquecina.' }); }
+      if (r.measure === 'ph,cl,alk,ch,cya') await save('routines', { ...r, measure: 'ph,cl,alk,cya', title: 'Análisis completo del agua antes de la temporada (pH, cloro, alcalinidad y estabilizante)' });
+    }
+    await db.setMeta('mig_1_2', true);
+  }
+}
+
+/** Borra los registros (mediciones, tareas, aplicaciones, incidentes, movimientos de agua) y conserva
+ *  configuración, Mis productos, inventario, compras, equipos y rutinas. */
+export async function resetRecords() {
+  for (const st of ['measurements', 'applications', 'taskLog', 'oneoffs', 'incidents', 'waterEvents', 'stockMoves']) {
+    for (const r of await db.getAll(st)) await db.del(st, r.id);
+  }
+  for (const p of await db.getAll('photos')) await db.del('photos', p.id);
+  await db.setMeta('startKey', todayKey());
+  await reload();
 }
 
 export async function reload() {

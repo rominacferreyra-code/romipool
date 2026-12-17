@@ -54,15 +54,16 @@ export async function render(el) {
   const cap = S.settings.pool;
   const q = S.settings.quick;
   const lastControl = [...S.measurements].filter(m => keyOfISO(m.ts) === today && typeof m.ph === 'number' && typeof m.cl === 'number').sort((a, b) => b.ts.localeCompare(a.ts))[0];
-  const quickMissing = !(q.chlorine.qty > 0 || q.chlorine.pct > 0) || !(q.phMinus.qty > 0);
+  const hasPh = (x) => x.mode === 'tabla' ? (x.table || []).some(r => r.dose > 0) : x.qty > 0;
+  const missingList = [!(q.chlorine.qty > 0 || q.chlorine.pct > 0) && 'cloro', !hasPh(q.phMinus) && 'reductor de pH', !hasPh(q.phPlus) && 'elevador de pH', !(q.algaecide.qty > 0) && 'alguicida'].filter(Boolean);
+  const quickMissing = missingList.length > 0;
   const g = gelStatus(q.gel, today);
   const gelCard = g.configured ? `<a class="card banner${g.left <= 1 ? ' warn' : ''}" href="#/mas/misproductos">${icon('clock')}<div><strong>Gel clarificador</strong><p class="small">${g.left > 1 ? `Revisarlo el ${fmtDate(g.check)} (faltan ${g.left} días).` : g.left === 1 ? `Revisarlo mañana (${fmtDate(g.check)}).` : 'Toca revisarlo: el control de hoy te pregunta cómo está.'}</p></div>${icon('chev')}</a>` : '';
   const weeklyTodo = tasks.filter(t => t.status === 'pendiente' && t.kind === 'routine' && (S.routines.find(r => r.id === t.sourceId)?.freq.type || 'daily') !== 'daily');
   const weeklyCard = weeklyTodo.length ? `<a class="card banner" href="#/control/nuevo">${icon('list')}<div><strong>Mantenimiento semanal: ${weeklyTodo.length} ${weeklyTodo.length === 1 ? 'tarea' : 'tareas'}</strong><p class="small">Te las pregunta el control de hoy.</p></div>${icon('chev')}</a>` : '';
   const openTasks = (() => { try { return sessionStorage.getItem('romipool-tasks-open') === '1'; } catch { return false; } })();
 
-  const unsafe = Object.entries(status.evals).filter(([k, e]) => e.state === 'noapto');
-  const keyVals = ['ph', 'cl', 'clarity'].map(k => {
+  const keyVals = ['ph', 'cl', 'alk', 'cya'].map(k => {
     const l = status.latest[k];
     const p = PARAM[k];
     if (!l) return `<div class="kv"><span class="kv-l">${p.short}</span><span class="kv-v">—</span>${stateBadge('sin', null, true)}</div>`;
@@ -87,16 +88,17 @@ export async function render(el) {
 
   ${S.measurements.length === 0 ? `<a class="card banner" href="#/mas/inicial">${icon('agua')}<div><strong>Medición inicial</strong><p class="small">Registrá la primera medición y los productos que ya pusiste, con día y hora.</p></div>${icon('chev')}</a>` : ''}
   <section class="card control-card">
-    ${lastControl ? `<p class="small">${icon('check', 'inline')} Control hecho hoy a las ${hmOfISO(lastControl.ts)}: pH ${fmtNum(lastControl.ph, 1)} · cloro ${fmtNum(lastControl.cl, 1)} ppm.</p>` : '<p class="lead">Medí el pH y el cloro, sacá una foto del agua y RomiPool te dice qué poner.</p>'}
+    ${lastControl ? `<p class="small">${icon('check', 'inline')} Control hecho hoy a las ${hmOfISO(lastControl.ts)}: pH ${fmtNum(lastControl.ph, 1)} · cloro ${fmtNum(lastControl.cl, 1)} ppm.</p>` : '<p class="lead">Medí con la cinta pH, cloro, alcalinidad y estabilizante, sacá una foto del agua y RomiPool te dice qué poner.</p>'}
     <a class="btn primary block big-btn" href="#/control/nuevo">${icon('agua')}<span>${lastControl ? 'Hacer otro control' : 'Hacer el control de hoy'}</span></a>
-    ${quickMissing ? `<a class="link" href="#/mas/misproductos">${icon('info')} Cargá Mis productos para que te diga las cantidades ${icon('chev')}</a>` : ''}
+    ${quickMissing ? `<a class="link" href="#/mas/misproductos">${icon('info')} Falta la dosis de: ${missingList.join(', ')}. Cargala en Mis productos ${icon('chev')}</a>` : ''}
   </section>
 
   <section class="card status st-${status.state}" aria-labelledby="st-title">
     <div class="status-head">${icon({ ok: 'check', sin: 'question', atencion: 'alert', noapto: 'stop' }[status.state])}
       <div><h2 id="st-title">${esc(status.title)}</h2><p class="small">${esc(status.detail)}</p></div></div>
-    <div class="kvs">${keyVals}</div>
-    ${unsafe.length ? `<ul class="alert-list">${unsafe.map(([k, e]) => `<li>${icon('stop')}<span><strong>${PARAM[k].label}:</strong> ${esc(e.note || 'fuera del límite configurado')}</span></li>`).join('')}</ul>` : ''}
+    <div class="kvs kvs4">${keyVals}</div>
+    ${status.latest.clarity ? `<p class="small">${icon(status.evals.clarity.state === 'ok' ? 'check' : 'alert', 'inline')} Transparencia: ${esc(status.latest.clarity.value)} (${fmtDateTime(status.latest.clarity.ts)})</p>` : ''}
+    ${status.issues.length ? `<ul class="alert-list">${status.issues.map(i => `<li>${icon(i.state === 'noapto' ? 'stop' : i.state === 'bajo' ? 'down' : i.state === 'alto' ? 'up' : 'alert')}<span><strong>${esc(i.label)}: ${typeof i.value === 'number' ? fmtNum(i.value, i.dec) + (i.unit ? ' ' + i.unit : '') : esc(i.value)}</strong> · ${{ bajo: 'bajo', alto: 'elevado', atencion: 'revisar', noapto: 'no apto' }[i.state]} · medido el ${fmtDateTime(i.ts)}${i.note ? '. ' + esc(i.note) : ''}</span></li>`).join('')}</ul>` : ''}
   </section>
   ${gelCard}${weeklyCard}
 
